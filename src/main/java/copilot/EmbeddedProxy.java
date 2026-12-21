@@ -28,6 +28,8 @@ public class EmbeddedProxy {
     private static final Path KEYS_FILE = Path.of(System.getProperty("user.home"),
             ".meeting-copilot", "proxy-keys.json");
 
+    private static EmbeddedProxy instance;
+
     private Javalin app;
     private final OkHttpClient http;
     private final Map<String, String> providerKeys = new ConcurrentHashMap<>();
@@ -48,7 +50,31 @@ public class EmbeddedProxy {
                 .readTimeout(120, TimeUnit.SECONDS)
                 .writeTimeout(30, TimeUnit.SECONDS)
                 .build();
+        instance = this;
         loadKeys();
+    }
+
+    /** Get the singleton instance. */
+    public static EmbeddedProxy getInstance() {
+        return instance;
+    }
+
+    /**
+     * Set a provider key programmatically (called from the app's Keys dialog).
+     * Valid provider names: openai, gemini, claude, groq
+     */
+    public void setProviderKey(String provider, String key) {
+        if (key == null || key.trim().isEmpty()) {
+            providerKeys.remove(provider.toLowerCase());
+        } else {
+            providerKeys.put(provider.toLowerCase(), key.trim());
+        }
+        saveKeys();
+    }
+
+    /** Get a provider key. */
+    public String getProviderKey(String provider) {
+        return providerKeys.getOrDefault(provider.toLowerCase(), "");
     }
 
     public void start() {

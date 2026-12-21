@@ -134,6 +134,11 @@ public class MeetingCopilotApp extends JFrame {
         // Wire JD store into analyzer
         analyzer.setJobDescriptionStore(jobDescriptionStore);
 
+        // Auto-configure FreeLLM key for built-in proxy (user never needs to set this)
+        if (safeKey(analyzer.getFreellmKey()).isEmpty()) {
+            analyzer.setFreellmKey("embedded-proxy-key");
+        }
+
         // Load saved settings
         String savedTheme = settingsManager.get("appearance.theme");
         try { ThemeManager.setTheme(ThemeManager.Theme.valueOf(savedTheme.toUpperCase())); } catch (Exception ignored) {}
@@ -734,43 +739,68 @@ public class MeetingCopilotApp extends JFrame {
 
     private void setApiKeys() {
         JPanel panel = new JPanel(new GridLayout(0, 2, 5, 5));
-        panel.add(new JLabel("FreeLLMAPI key:"));
-        JTextField flmField = new JTextField(safeKey(analyzer.getFreellmKey()), 25);
-        panel.add(flmField);
-        panel.add(new JLabel("FreeLLMAPI-2 key (backup):"));
-        JTextField flm2Field = new JTextField(safeKey(analyzer.getFreellm2Key()), 25);
-        panel.add(flm2Field);
+
+        // STT keys
         panel.add(new JLabel("AssemblyAI key (STT):"));
         JTextField asmField = new JTextField(safeKey(analyzer.getAssemblyKey()), 25);
         panel.add(asmField);
         panel.add(new JLabel("Deepgram key (STT):"));
         JTextField dgField = new JTextField(safeKey(analyzer.getDeepgramKey()), 25);
         panel.add(dgField);
+
+        // AI provider keys -- shared between direct calls and built-in proxy
+        EmbeddedProxy proxy = EmbeddedProxy.getInstance();
         panel.add(new JLabel("Google Gemini key (AI):"));
-        JTextField gField = new JTextField(safeKey(analyzer.getGoogleKey()), 25);
+        String geminiKey = safeKey(analyzer.getGoogleKey());
+        if (geminiKey.isEmpty() && proxy != null) geminiKey = safeKey(proxy.getProviderKey("gemini"));
+        JTextField gField = new JTextField(geminiKey, 25);
         panel.add(gField);
-        panel.add(new JLabel("OpenAI key (AI, optional):"));
-        JTextField oField = new JTextField(safeKey(analyzer.getOpenaiKey()), 25);
+
+        panel.add(new JLabel("OpenAI key (AI):"));
+        String openaiKey = safeKey(analyzer.getOpenaiKey());
+        if (openaiKey.isEmpty() && proxy != null) openaiKey = safeKey(proxy.getProviderKey("openai"));
+        JTextField oField = new JTextField(openaiKey, 25);
         panel.add(oField);
-        panel.add(new JLabel("Claude key (Anthropic, optional):"));
-        JTextField cField = new JTextField(safeKey(analyzer.getClaudeKey()), 25);
+
+        panel.add(new JLabel("Claude key (Anthropic):"));
+        String claudeKey = safeKey(analyzer.getClaudeKey());
+        if (claudeKey.isEmpty() && proxy != null) claudeKey = safeKey(proxy.getProviderKey("claude"));
+        JTextField cField = new JTextField(claudeKey, 25);
         panel.add(cField);
 
+        panel.add(new JLabel("Groq key (Ultra Fast):"));
+        String groqKey = proxy != null ? safeKey(proxy.getProviderKey("groq")) : "";
+        JTextField groqField = new JTextField(groqKey, 25);
+        panel.add(groqField);
+
         panel.add(new JLabel(""));
-        JLabel hint = new JLabel("<html><small>AssemblyAI: assemblyai.com | Gemini: aistudio.google.com | Claude: console.anthropic.com</small></html>");
+        JLabel hint = new JLabel("<html><small>Gemini: aistudio.google.com | Groq: console.groq.com (free) | Claude: console.anthropic.com</small></html>");
         hint.setForeground(Color.GRAY);
         panel.add(hint);
 
         int result = JOptionPane.showConfirmDialog(this, panel, "API Keys", JOptionPane.OK_CANCEL_OPTION, JOptionPane.PLAIN_MESSAGE);
         if (result == JOptionPane.OK_OPTION) {
-            // Save all fields -- empty string clears the key
-            analyzer.setFreellmKey(flmField.getText().trim());
-            analyzer.setFreellm2Key(flm2Field.getText().trim());
+            // Save STT keys
             analyzer.setAssemblyKey(asmField.getText().trim());
             analyzer.setDeepgramKey(dgField.getText().trim());
+
+            // Save AI provider keys to both LLMAnalyzer (direct calls) and EmbeddedProxy (auto/fusion)
             analyzer.setGoogleKey(gField.getText().trim());
             analyzer.setOpenaiKey(oField.getText().trim());
             analyzer.setClaudeKey(cField.getText().trim());
+
+            // Auto-set FreeLLM key so auto/fusion modes just work
+            analyzer.setFreellmKey("embedded-proxy-key");
+            analyzer.setFreellm2Key("");
+
+            // Sync all provider keys to the built-in proxy
+            if (proxy != null) {
+                proxy.setProviderKey("gemini", gField.getText().trim());
+                proxy.setProviderKey("openai", oField.getText().trim());
+                proxy.setProviderKey("claude", cField.getText().trim());
+                proxy.setProviderKey("groq", groqField.getText().trim());
+            }
+
             updateKeyStatus();
             appendAnalysis("System", "Keys saved.", GREEN);
         }
@@ -778,12 +808,13 @@ public class MeetingCopilotApp extends JFrame {
 
     private void updateKeyStatus() {
         List<String> keys = new java.util.ArrayList<>();
-        if (safeKey(analyzer.getFreellmKey()).length() > 0) keys.add("FLM");
         if (safeKey(analyzer.getAssemblyKey()).length() > 0) keys.add("ASM");
         if (safeKey(analyzer.getDeepgramKey()).length() > 0) keys.add("DG");
         if (safeKey(analyzer.getGoogleKey()).length() > 0) keys.add("Gemini");
         if (safeKey(analyzer.getOpenaiKey()).length() > 0) keys.add("OpenAI");
         if (safeKey(analyzer.getClaudeKey()).length() > 0) keys.add("Claude");
+        EmbeddedProxy proxy = EmbeddedProxy.getInstance();
+        if (proxy != null && safeKey(proxy.getProviderKey("groq")).length() > 0) keys.add("Groq");
         keyStatus.setText(keys.isEmpty() ? "no keys" : "[OK] " + String.join(", ", keys));
         keyStatus.setForeground(keys.isEmpty() ? OVERLAY : GREEN);
     }
