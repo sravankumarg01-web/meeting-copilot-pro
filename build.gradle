@@ -1,0 +1,133 @@
+plugins {
+    id 'java'
+    id 'application'
+}
+
+group = 'com.meetingcopilot'
+version = '3.0.0'
+
+java {
+    sourceCompatibility = JavaVersion.VERSION_17
+    targetCompatibility = JavaVersion.VERSION_17
+}
+
+// Fix encoding for Windows (UTF-8 characters in source files)
+tasks.withType(JavaCompile) {
+    options.encoding = 'UTF-8'
+}
+
+repositories {
+    mavenCentral()
+}
+
+dependencies {
+    // JSON parsing
+    implementation 'com.google.code.gson:gson:2.11.0'
+
+    // HTTP + WebSocket client
+    implementation 'com.squareup.okhttp3:okhttp:4.12.0'
+
+    // FlatLaf -- modern look-and-feel for Swing
+    implementation 'com.formdev:flatlaf:3.5.4'
+
+    // Document parsing (docx, pdf)
+    implementation 'org.apache.poi:poi-ooxml:5.2.5'
+    implementation 'org.apache.pdfbox:pdfbox:3.0.3'
+
+    // Vosk -- offline fallback STT
+    implementation 'com.alphacephei:vosk:0.3.38'
+    implementation 'net.java.dev.jna:jna:5.14.0'
+
+    // Embedded HTTP server (for built-in AI proxy -- replaces Node.js FreeLLMAPI)
+    implementation 'io.javalin:javalin:6.4.0'
+
+    // SLF4J (required by Javalin)
+    implementation 'org.slf4j:slf4j-simple:2.0.16'
+
+    // Testing
+    testImplementation 'org.junit.jupiter:junit-jupiter:5.11.3'
+    testImplementation 'org.junit.jupiter:junit-jupiter-params:5.11.3'
+    testImplementation 'org.mockito:mockito-core:5.14.2'
+    testImplementation 'org.mockito:mockito-junit-jupiter:5.14.2'
+    testImplementation 'com.squareup.okhttp3:mockwebserver:4.12.0'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+
+tasks.named('test') {
+    useJUnitPlatform()
+    testLogging {
+        events "passed", "skipped", "failed"
+        showStandardStreams = true
+    }
+}
+
+application {
+    mainClass = 'copilot.MeetingCopilotApp'
+}
+
+jar {
+    manifest {
+        attributes 'Main-Class': 'copilot.MeetingCopilotApp'
+    }
+}
+
+// Fat JAR -- single runnable file with all dependencies
+tasks.register('fatJar', Jar) {
+    archiveClassifier = 'all'
+    duplicatesStrategy = DuplicatesStrategy.EXCLUDE
+    manifest {
+        attributes 'Main-Class': 'copilot.MeetingCopilotApp'
+    }
+    from {
+        configurations.runtimeClasspath.collect { it.isDirectory() ? it : zipTree(it) }
+    }
+    with jar
+}
+
+// Windows .exe installer -- bundles JRE, no Java installation needed
+// Run: ./gradlew jpackageInstaller
+// Requires: JDK 17+ with jpackage tool
+tasks.register('jpackageInstaller', Exec) {
+    dependsOn 'fatJar'
+    def os = System.getProperty('os.name').toLowerCase()
+    def jarFile = file("build/libs/meeting-copilot-pro-${version}-all.jar")
+    def installerType = os.contains('win') ? 'exe' : os.contains('mac') ? 'dmg' : 'deb'
+
+    def cmd = ['jpackage',
+            '--input', 'build/libs',
+            '--main-jar', jarFile.name,
+            '--main-class', 'copilot.MeetingCopilotApp',
+            '--name', 'MeetingCopilot',
+            '--app-version', version,
+            '--vendor', 'MeetingCopilot',
+            '--description', 'AI-Powered Meeting Assistant',
+            '--type', installerType,
+            '--dest', 'build/installer',
+            '--java-options', '--enable-native-access=ALL-UNNAMED']
+
+    // Windows-specific: add icon and menu shortcut
+    if (os.contains('win')) {
+        cmd.addAll(['--win-menu', '--win-shortcut', '--win-dir-chooser'])
+        if (file('src/main/resources/icon.ico').exists()) {
+            cmd.addAll(['--icon', 'src/main/resources/icon.ico'])
+        }
+    }
+
+    commandLine cmd
+}
+
+// Portable .exe (no installer) using Launch4j style -- just jpackage --type app-image
+tasks.register('jpackagePortable', Exec) {
+    dependsOn 'fatJar'
+    def jarFile = file("build/libs/meeting-copilot-pro-${version}-all.jar")
+
+    commandLine 'jpackage',
+            '--input', 'build/libs',
+            '--main-jar', jarFile.name,
+            '--main-class', 'copilot.MeetingCopilotApp',
+            '--name', 'MeetingCopilot',
+            '--app-version', version,
+            '--type', 'app-image',
+            '--dest', 'build/portable',
+            '--java-options', '--enable-native-access=ALL-UNNAMED'
+}
