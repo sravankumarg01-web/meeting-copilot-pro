@@ -227,6 +227,42 @@ SUGGESTIONS: question one? | question two? | question three?
 These should be realistic follow-up questions related to your answer. Keep each under 50 characters.
 """;
 
+    private static final String WORK_TEMPLATE = """
+QUESTION / TASK:
+%s
+
+RECENT CONTEXT:
+%s
+
+PROJECT FILES AND DOCUMENTS:
+%s
+
+TASK: Answer the question or complete the task above using the loaded project files and documents as your primary knowledge base.
+- Reference specific file names, class names, methods, and config details from the loaded context.
+- Be precise and professional. This output may be shared with managers or used in JIRA/Confluence.
+- For code analysis: explain what the code does, trace data flows, identify issues.
+- For summaries: structure as What/Why/Impact/Next Steps.
+- For drafting: write in a professional tone suitable for team communication.
+- If the loaded documents don't contain enough info, say so clearly rather than guessing.
+
+After your answer, suggest 3 useful follow-up actions:
+SUGGESTIONS: action one | action two | action three
+""";
+
+    private static final String WORK_SYSTEM_PROMPT = """
+You are a senior software engineer and technical analyst. You help engineers with their daily work:
+analyzing code, writing design docs, drafting JIRA comments, reviewing PRs, explaining architectures,
+and preparing status updates for managers.
+
+Rules:
+- Use the loaded project documents and code as your primary knowledge base.
+- Be precise: reference exact file names, class names, method names, SQL tables, API endpoints.
+- Write professionally -- no interview filler, no conversational padding.
+- Structure answers clearly with headers and bullet points when appropriate.
+- For code: show relevant snippets, explain the flow, suggest improvements.
+- For summaries: be concise but thorough. Manager-friendly language.
+- If asked to draft something (JIRA comment, design note, PR description), output it ready to paste.
+""";
     private final BiConsumer<String, String> responseCallback;
     private volatile BiConsumer<String, String> streamCallback; // called with partial tokens during streaming
     private final OkHttpClient http;
@@ -236,6 +272,18 @@ These should be realistic follow-up questions related to your answer. Keep each 
     private final DocumentStore documentStore;
     private volatile JobDescriptionStore jobDescriptionStore;
     private volatile AnswerMode answerMode = AnswerMode.AUTO;
+
+    /** Whether the current answer mode is a work mode (not interview). */
+    public boolean isWorkMode() {
+        return answerMode == AnswerMode.WORK
+                || answerMode == AnswerMode.WORK_SUMMARY
+                || answerMode == AnswerMode.CODE_REVIEW;
+    }
+
+    /** Returns the appropriate system prompt for the current mode. */
+    public String getActiveSystemPrompt() {
+        return isWorkMode() ? WORK_SYSTEM_PROMPT : SYSTEM_PROMPT;
+    }
 
     private volatile Provider provider = Provider.FREELLM;
     private volatile String openaiKey;
@@ -407,7 +455,8 @@ These should be realistic follow-up questions related to your answer. Keep each 
             }
         }
 
-        String prompt = String.format(QUESTION_TEMPLATE, transcript, recentConvo, docContext);
+        String prompt = String.format(isWorkMode() ? WORK_TEMPLATE : QUESTION_TEMPLATE,
+                transcript, recentConvo, docContext);
 
         // Append answer mode instruction
         if (answerMode != null && answerMode != AnswerMode.AUTO && !answerMode.promptSuffix.isEmpty()) {
@@ -590,7 +639,7 @@ These should be realistic follow-up questions related to your answer. Keep each 
         JsonObject body = new JsonObject();
         JsonObject sysInstr = new JsonObject();
         JsonArray sysParts = new JsonArray();
-        JsonObject sysPart = new JsonObject(); sysPart.addProperty("text", SYSTEM_PROMPT); sysParts.add(sysPart);
+        JsonObject sysPart = new JsonObject(); sysPart.addProperty("text", getActiveSystemPrompt()); sysParts.add(sysPart);
         sysInstr.add("parts", sysParts); body.add("system_instruction", sysInstr);
         JsonArray contents = new JsonArray();
         JsonObject content = new JsonObject(); JsonArray parts = new JsonArray();
@@ -628,7 +677,7 @@ These should be realistic follow-up questions related to your answer. Keep each 
         JsonObject body = new JsonObject();
         body.addProperty("model", model); body.addProperty("max_tokens", tokens); body.addProperty("temperature", 0.3);
         JsonArray messages = new JsonArray();
-        JsonObject sys = new JsonObject(); sys.addProperty("role", "system"); sys.addProperty("content", SYSTEM_PROMPT); messages.add(sys);
+        JsonObject sys = new JsonObject(); sys.addProperty("role", "system"); sys.addProperty("content", getActiveSystemPrompt()); messages.add(sys);
         JsonObject usr = new JsonObject(); usr.addProperty("role", "user"); usr.addProperty("content", userPrompt); messages.add(usr);
         body.add("messages", messages);
         try {
@@ -656,7 +705,7 @@ These should be realistic follow-up questions related to your answer. Keep each 
         JsonObject body = new JsonObject();
         body.addProperty("model", OPENAI_MODEL); body.addProperty("max_tokens", 2000); body.addProperty("temperature", 0.3);
         JsonArray messages = new JsonArray();
-        JsonObject sys = new JsonObject(); sys.addProperty("role", "system"); sys.addProperty("content", SYSTEM_PROMPT); messages.add(sys);
+        JsonObject sys = new JsonObject(); sys.addProperty("role", "system"); sys.addProperty("content", getActiveSystemPrompt()); messages.add(sys);
         JsonObject usr = new JsonObject(); usr.addProperty("role", "user"); usr.addProperty("content", userPrompt); messages.add(usr);
         body.add("messages", messages);
         try {
@@ -683,7 +732,7 @@ These should be realistic follow-up questions related to your answer. Keep each 
         String userPrompt = buildUserPrompt(transcript, isQuestion);
         JsonObject body = new JsonObject();
         body.addProperty("model", CLAUDE_MODEL); body.addProperty("max_tokens", 2000); body.addProperty("temperature", 0.3);
-        body.addProperty("system", SYSTEM_PROMPT);
+        body.addProperty("system", getActiveSystemPrompt());
         JsonArray messages = new JsonArray();
         JsonObject usr = new JsonObject(); usr.addProperty("role", "user"); usr.addProperty("content", userPrompt); messages.add(usr);
         body.add("messages", messages);
@@ -776,7 +825,7 @@ These should be realistic follow-up questions related to your answer. Keep each 
             JsonObject sysInstr = new JsonObject();
             JsonArray sysParts = new JsonArray();
             JsonObject sysPart = new JsonObject();
-            sysPart.addProperty("text", SYSTEM_PROMPT);
+            sysPart.addProperty("text", getActiveSystemPrompt());
             sysParts.add(sysPart);
             sysInstr.add("parts", sysParts);
             body.add("system_instruction", sysInstr);
@@ -846,7 +895,7 @@ These should be realistic follow-up questions related to your answer. Keep each 
             body.addProperty("model", "gpt-4o-mini");
             body.addProperty("max_tokens", 2000);
             JsonArray messages = new JsonArray();
-            JsonObject sys = new JsonObject(); sys.addProperty("role", "system"); sys.addProperty("content", SYSTEM_PROMPT); messages.add(sys);
+            JsonObject sys = new JsonObject(); sys.addProperty("role", "system"); sys.addProperty("content", getActiveSystemPrompt()); messages.add(sys);
             JsonObject usr = new JsonObject(); usr.addProperty("role", "user");
             JsonArray contentArr = new JsonArray();
             JsonObject textObj = new JsonObject(); textObj.addProperty("type", "text"); textObj.addProperty("text", textPrompt); contentArr.add(textObj);
@@ -888,7 +937,7 @@ These should be realistic follow-up questions related to your answer. Keep each 
             JsonObject body = new JsonObject();
             body.addProperty("model", CLAUDE_MODEL);
             body.addProperty("max_tokens", 2000);
-            body.addProperty("system", SYSTEM_PROMPT);
+            body.addProperty("system", getActiveSystemPrompt());
             JsonArray messages = new JsonArray();
             JsonObject usr = new JsonObject(); usr.addProperty("role", "user");
             JsonArray contentArr = new JsonArray();
@@ -949,7 +998,7 @@ These should be realistic follow-up questions related to your answer. Keep each 
             body.addProperty("max_tokens", 2000);
             body.addProperty("temperature", 0.3);
             JsonArray messages = new JsonArray();
-            JsonObject sys = new JsonObject(); sys.addProperty("role", "system"); sys.addProperty("content", SYSTEM_PROMPT); messages.add(sys);
+            JsonObject sys = new JsonObject(); sys.addProperty("role", "system"); sys.addProperty("content", getActiveSystemPrompt()); messages.add(sys);
             JsonObject usr = new JsonObject(); usr.addProperty("role", "user");
             JsonArray contentArr = new JsonArray();
             JsonObject textObj = new JsonObject(); textObj.addProperty("type", "text"); textObj.addProperty("text", textPrompt); contentArr.add(textObj);
@@ -1033,7 +1082,7 @@ These should be realistic follow-up questions related to your answer. Keep each 
         body.addProperty("max_tokens", tokens);
         body.addProperty("temperature", 0.3);
         JsonArray messages = new JsonArray();
-        JsonObject sys = new JsonObject(); sys.addProperty("role", "system"); sys.addProperty("content", SYSTEM_PROMPT); messages.add(sys);
+        JsonObject sys = new JsonObject(); sys.addProperty("role", "system"); sys.addProperty("content", getActiveSystemPrompt()); messages.add(sys);
         JsonObject usr = new JsonObject(); usr.addProperty("role", "user"); usr.addProperty("content", userPrompt); messages.add(usr);
         body.add("messages", messages);
 
@@ -1085,7 +1134,7 @@ These should be realistic follow-up questions related to your answer. Keep each 
         String userPrompt = buildUserPrompt(transcript, isQuestion);
         JsonObject body = new JsonObject();
         body.addProperty("model", OLLAMA_MODEL);
-        body.addProperty("system", SYSTEM_PROMPT);
+        body.addProperty("system", getActiveSystemPrompt());
         body.addProperty("prompt", userPrompt);
         body.addProperty("stream", false);
         JsonObject options = new JsonObject();
@@ -1129,7 +1178,7 @@ These should be realistic follow-up questions related to your answer. Keep each 
         body.addProperty("temperature", 0.3);
         body.addProperty("stream", true); // enable streaming
         JsonArray messages = new JsonArray();
-        JsonObject sys = new JsonObject(); sys.addProperty("role", "system"); sys.addProperty("content", SYSTEM_PROMPT); messages.add(sys);
+        JsonObject sys = new JsonObject(); sys.addProperty("role", "system"); sys.addProperty("content", getActiveSystemPrompt()); messages.add(sys);
         JsonObject usr = new JsonObject(); usr.addProperty("role", "user"); usr.addProperty("content", userPrompt); messages.add(usr);
         body.add("messages", messages);
 
@@ -1155,7 +1204,7 @@ These should be realistic follow-up questions related to your answer. Keep each 
         JsonObject sysInstr = new JsonObject();
         JsonArray sysParts = new JsonArray();
         JsonObject sysPart = new JsonObject();
-        sysPart.addProperty("text", SYSTEM_PROMPT);
+        sysPart.addProperty("text", getActiveSystemPrompt());
         sysParts.add(sysPart);
         sysInstr.add("parts", sysParts);
         body.add("system_instruction", sysInstr);
@@ -1231,7 +1280,7 @@ These should be realistic follow-up questions related to your answer. Keep each 
         body.addProperty("model", CLAUDE_MODEL);
         body.addProperty("max_tokens", tokens);
         body.addProperty("temperature", 0.3);
-        body.addProperty("system", SYSTEM_PROMPT);
+        body.addProperty("system", getActiveSystemPrompt());
 
         JsonArray messages = new JsonArray();
         JsonObject usr = new JsonObject();
@@ -1298,7 +1347,7 @@ These should be realistic follow-up questions related to your answer. Keep each 
         body.addProperty("temperature", 0.3);
         body.addProperty("stream", true); // enable streaming
         JsonArray messages = new JsonArray();
-        JsonObject sys = new JsonObject(); sys.addProperty("role", "system"); sys.addProperty("content", SYSTEM_PROMPT); messages.add(sys);
+        JsonObject sys = new JsonObject(); sys.addProperty("role", "system"); sys.addProperty("content", getActiveSystemPrompt()); messages.add(sys);
         JsonObject usr = new JsonObject(); usr.addProperty("role", "user"); usr.addProperty("content", userPrompt); messages.add(usr);
         body.add("messages", messages);
 
@@ -1388,7 +1437,7 @@ These should be realistic follow-up questions related to your answer. Keep each 
         JsonObject body = new JsonObject();
         body.addProperty("model", GROQ_MODEL); body.addProperty("max_tokens", tokens); body.addProperty("temperature", 0.3);
         JsonArray messages = new JsonArray();
-        JsonObject sys = new JsonObject(); sys.addProperty("role", "system"); sys.addProperty("content", SYSTEM_PROMPT); messages.add(sys);
+        JsonObject sys = new JsonObject(); sys.addProperty("role", "system"); sys.addProperty("content", getActiveSystemPrompt()); messages.add(sys);
         JsonObject usr = new JsonObject(); usr.addProperty("role", "user"); usr.addProperty("content", userPrompt); messages.add(usr);
         body.add("messages", messages);
         try {

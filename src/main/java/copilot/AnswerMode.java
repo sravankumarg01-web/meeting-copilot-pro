@@ -71,6 +71,36 @@ public enum AnswerMode {
               6. Trade-offs
             - Use specific technologies and explain WHY you chose them.
             - Relate to your real project experience where possible.
+            """),
+    WORK("Work Assistant", "Professional work mode -- uses loaded docs/code as context", """
+            ANSWER FORMAT: WORK ASSISTANT
+            - You are a professional technical assistant helping a software engineer with their daily work.
+            - Use the loaded documents and code files as your primary knowledge base.
+            - Give clear, professional answers suitable for sharing with managers and team members.
+            - Reference specific files, classes, methods, or config from the loaded documents when relevant.
+            - For code questions: explain what the code does, suggest improvements, identify bugs.
+            - For feature work: help draft JIRA comments, design notes, PR descriptions, and status updates.
+            - For analysis: summarize code flows, data models, and architecture from the loaded files.
+            - Be precise with file names, class names, and technical details from the loaded context.
+            - Write in professional tone, not interview tone. No conversational fillers.
+            """),
+    WORK_SUMMARY("Work Summary", "Summarize code/docs for manager updates", """
+            ANSWER FORMAT: WORK SUMMARY
+            - Summarize the loaded documents and code context in a professional format.
+            - Structure: What was done, Why, Impact, Next steps.
+            - Use bullet points for clarity.
+            - Reference specific files, tickets, and components.
+            - Suitable for pasting into Slack, email, or JIRA.
+            - Keep it concise but complete -- manager-friendly language.
+            """),
+    CODE_REVIEW("Code Review", "Review loaded code for issues and improvements", """
+            ANSWER FORMAT: CODE REVIEW
+            - Review the code from the loaded documents/files.
+            - Identify: bugs, performance issues, security concerns, code smells.
+            - Suggest specific improvements with code examples.
+            - Reference exact file names and line-level details where possible.
+            - Prioritize findings: Critical > Major > Minor > Nitpick.
+            - Professional code review tone.
             """);
 
     public final String label;

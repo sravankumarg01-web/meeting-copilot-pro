@@ -38,26 +38,43 @@ public class DocumentStore {
 
     /**
      * Load files from any directory (for workspace/project files).
+     * Recursively loads subdirectories up to 3 levels deep.
      */
     public void loadFromDir(Path dir) {
-        if (dir == null || !Files.isDirectory(dir)) return;
+        loadFromDir(dir, 0);
+    }
+
+    private void loadFromDir(Path dir, int depth) {
+        if (dir == null || !Files.isDirectory(dir) || depth > 3) return;
         try (var stream = Files.list(dir)) {
-            stream.filter(p -> !Files.isDirectory(p))
-                    .filter(p -> {
-                        String name = p.getFileName().toString().toLowerCase();
-                        return SUPPORTED.stream().anyMatch(name::endsWith);
-                    })
-                    .sorted()
-                    .forEach(p -> {
+            stream.sorted().forEach(p -> {
+                if (Files.isDirectory(p)) {
+                    String dirName = p.getFileName().toString();
+                    // Skip hidden dirs, build output, node_modules, etc.
+                    if (!dirName.startsWith(".") && !dirName.equals("node_modules")
+                            && !dirName.equals("build") && !dirName.equals("target")
+                            && !dirName.equals("dist") && !dirName.equals("out")
+                            && !dirName.equals("bin") && !dirName.equals("__pycache__")) {
+                        loadFromDir(p, depth + 1);
+                    }
+                } else {
+                    String name = p.getFileName().toString().toLowerCase();
+                    if (SUPPORTED.stream().anyMatch(name::endsWith)) {
                         try {
                             String content = readFile(p);
                             if (content != null && !content.isBlank()) {
-                                documents.put(p.getFileName().toString(), content);
+                                // Use relative path as key for clarity
+                                String key = depth > 0
+                                        ? p.getParent().getFileName() + "/" + p.getFileName()
+                                        : p.getFileName().toString();
+                                documents.put(key, content);
                             }
                         } catch (Exception e) {
                             System.err.println("Failed to read " + p.getFileName() + ": " + e.getMessage());
                         }
-                    });
+                    }
+                }
+            });
         } catch (IOException ignored) {}
     }
 
@@ -142,12 +159,12 @@ public class DocumentStore {
     public String buildContext() {
         if (documents.isEmpty()) return "";
         StringBuilder sb = new StringBuilder("\n\n--- User Documents ---\n");
-        int totalMax = 4000;
+        int totalMax = 16000; // 16K chars for work mode (was 4K)
         for (var entry : documents.entrySet()) {
             String content = entry.getValue();
-            if (content.length() > 2000) content = content.substring(0, 2000) + "...[truncated]";
+            if (content.length() > 4000) content = content.substring(0, 4000) + "...[truncated]";
             sb.append("\n[").append(entry.getKey()).append("]\n").append(content).append("\n");
-            if (sb.length() > totalMax) { sb.append("\n...[more truncated]\n"); break; }
+            if (sb.length() > totalMax) { sb.append("\n...[more documents truncated]\n"); break; }
         }
         return sb.toString();
     }
