@@ -466,7 +466,7 @@ public class EmbeddedProxy {
         if (key == null || key.isEmpty()) return null;
 
         JsonObject body = new JsonObject();
-        body.addProperty("model", "llama-3.3-70b-versatile");
+        body.addProperty("model", "openai/gpt-oss-120b");
         body.add("messages", messages);
         body.addProperty("max_tokens", getMaxTokens(request));
         body.addProperty("temperature", getTemperature(request));
