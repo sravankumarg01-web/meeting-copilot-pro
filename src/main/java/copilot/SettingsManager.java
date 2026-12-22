@@ -11,7 +11,7 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 
 /**
- * Manages all application settings — persisted to ~/.meeting-copilot/settings.json
+ * Manages all application settings -- persisted to ~/.meeting-copilot/settings.json
  *
  * Categories: general, appearance, audio, ai, screen, privacy, shortcuts
  */
@@ -21,7 +21,7 @@ public class SettingsManager {
     private final Path settingsFile;
     private final Map<String, String> settings = new LinkedHashMap<>();
 
-    // ── Default values ───────────────────────────────────────────────
+    // -- Default values -----------------------------------------------
     private static final Map<String, String> DEFAULTS = Map.ofEntries(
             // General
             Map.entry("general.alwaysOnTop", "true"),
@@ -83,7 +83,7 @@ public class SettingsManager {
         load();
     }
 
-    // ── Get / Set ────────────────────────────────────────────────────
+    // -- Get / Set ----------------------------------------------------
 
     public String get(String key) {
         return settings.getOrDefault(key, DEFAULTS.getOrDefault(key, ""));
@@ -131,7 +131,7 @@ public class SettingsManager {
         save();
     }
 
-    // ── Persistence ──────────────────────────────────────────────────
+    // -- Persistence --------------------------------------------------
 
     public void load() {
         if (!Files.exists(settingsFile)) return;

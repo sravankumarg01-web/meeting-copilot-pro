@@ -67,7 +67,7 @@ public class Transcriber {
         }
 
         if (Files.isDirectory(modelDir) && Files.exists(modelDir.resolve("conf"))) {
-            statusCallback.accept("[Speech model found ✅]");
+            statusCallback.accept("[Speech model found [OK] ]");
             return modelDir;
         }
 
@@ -93,7 +93,7 @@ public class Transcriber {
             throw new IOException("Failed to download Vosk model", e);
         }
 
-        statusCallback.accept("[Speech model ready ✅]");
+        statusCallback.accept("[Speech model ready [OK] ]");
         return modelDir;
     }
 
@@ -103,10 +103,10 @@ public class Transcriber {
             try {
                 Path modelPath = ensureModel();
                 model = new Model(modelPath.toString());
-                statusCallback.accept("[Vosk model loaded ✅]");
+                statusCallback.accept("[Vosk model loaded [OK] ]");
 
                 try (Recognizer recognizer = new Recognizer(model, 16000)) {
-                    statusCallback.accept("[Vosk recognizer ready — speak now!]");
+                    statusCallback.accept("[Vosk recognizer ready -- speak now!]");
                     while (running) {
                         byte[] audioChunk;
                         try {
@@ -126,7 +126,7 @@ public class Transcriber {
                             maxAmplitude = Math.max(maxAmplitude, Math.abs(sample));
                         }
                         if (maxAmplitude < 100) {
-                            statusCallback.accept("[[!] Mic silent — check audio source]");
+                            statusCallback.accept("[[!] Mic silent -- check audio source]");
                         }
 
                         // Feed audio to recognizer in small pieces

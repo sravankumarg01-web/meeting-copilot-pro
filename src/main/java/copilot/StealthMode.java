@@ -6,10 +6,10 @@ import javax.swing.*;
 import java.awt.*;
 
 /**
- * Full stealth mode — invisible on screen share (Windows), compact on Mac.
+ * Full stealth mode -- invisible on screen share (Windows), compact on Mac.
  *
  * Windows features:
- * 1. Invisible on screen share (WDA_EXCLUDEFROMCAPTURE) — Zoom/Teams/Meet can't see it
+ * 1. Invisible on screen share (WDA_EXCLUDEFROMCAPTURE) -- Zoom/Teams/Meet can't see it
  * 2. Hidden from taskbar and Alt+Tab (WS_EX_TOOLWINDOW)
  * 3. Blank window title
  * 4. No focus stealing (doesn't pull focus from meeting app)
@@ -24,7 +24,7 @@ public class StealthMode {
     private static long cachedHwnd = 0;
 
     /**
-     * Enable full stealth — all features.
+     * Enable full stealth -- all features.
      */
     public static boolean enable(JFrame frame) {
         stealthActive = true;
@@ -47,13 +47,13 @@ public class StealthMode {
         // Blank title
         frame.setTitle(" ");
 
-        System.out.println("[Stealth] ✅ All stealth features enabled"
+        System.out.println("[Stealth] [OK]  All stealth features enabled"
                 + (IS_WINDOWS ? " (Windows screen-share invisible)" : " (macOS compact mode)"));
         return true;
     }
 
     /**
-     * Disable stealth — restore normal behavior.
+     * Disable stealth -- restore normal behavior.
      */
     public static boolean disable(JFrame frame) {
         stealthActive = false;
@@ -77,13 +77,13 @@ public class StealthMode {
         return IS_WINDOWS;
     }
 
-    // ── Feature 1: Screen share invisibility (Windows) ───────────────
+    // -- Feature 1: Screen share invisibility (Windows) ---------------
 
     private static void enableScreenShareInvisibility(JFrame frame) {
         try {
             long hwnd = cachedHwnd != 0 ? cachedHwnd : findWindowHandle(frame);
             if (hwnd == 0) {
-                System.err.println("[Stealth] Could not find window handle — screen share invisibility unavailable");
+                System.err.println("[Stealth] Could not find window handle -- screen share invisibility unavailable");
                 return;
             }
 
@@ -94,16 +94,16 @@ public class StealthMode {
 
             if (!ok) {
                 // Fallback to WDA_MONITOR (older Windows 10)
-                // Shows black content area instead of invisible — still hides actual content
+                // Shows black content area instead of invisible -- still hides actual content
                 ok = getUser32().SetWindowDisplayAffinity(hwnd, 0x01); // WDA_MONITOR
                 if (ok) {
-                    System.out.println("[Stealth] Screen capture exclusion: ✅ (WDA_MONITOR fallback — content blacked out)");
+                    System.out.println("[Stealth] Screen capture exclusion: [OK]  (WDA_MONITOR fallback -- content blacked out)");
                 } else {
-                    System.err.println("[Stealth] Screen capture exclusion: ❌ Failed");
+                    System.err.println("[Stealth] Screen capture exclusion: [FAIL] Failed");
                     System.err.println("[Stealth] Requires Windows 10 version 2004 (May 2020 Update) or newer");
                 }
             } else {
-                System.out.println("[Stealth] Screen capture exclusion: ✅ (WDA_EXCLUDEFROMCAPTURE — fully invisible)");
+                System.out.println("[Stealth] Screen capture exclusion: [OK]  (WDA_EXCLUDEFROMCAPTURE -- fully invisible)");
             }
         } catch (Throwable e) {
             System.err.println("[Stealth] Screen invisibility failed: " + e.getMessage());
@@ -114,33 +114,33 @@ public class StealthMode {
         try {
             long hwnd = cachedHwnd != 0 ? cachedHwnd : findWindowHandle(frame);
             if (hwnd != 0) {
-                getUser32().SetWindowDisplayAffinity(hwnd, 0x00); // WDA_NONE — visible again
+                getUser32().SetWindowDisplayAffinity(hwnd, 0x00); // WDA_NONE -- visible again
             }
         } catch (Throwable ignored) {}
     }
 
-    // ── Feature 2: Hide from taskbar and Alt+Tab (Windows) ───────────
+    // -- Feature 2: Hide from taskbar and Alt+Tab (Windows) -----------
 
     private static void hideFromTaskbar(JFrame frame) {
         try {
             long hwnd = cachedHwnd != 0 ? cachedHwnd : findWindowHandle(frame);
             if (hwnd != 0) {
                 long style = getUser32().GetWindowLongA(hwnd, -20); // GWL_EXSTYLE
-                // WS_EX_TOOLWINDOW (0x80) — hides from Alt+Tab and taskbar
+                // WS_EX_TOOLWINDOW (0x80) -- hides from Alt+Tab and taskbar
                 // Remove WS_EX_APPWINDOW (0x40000)
                 style = (style | 0x80L) & ~0x40000L;
                 getUser32().SetWindowLongA(hwnd, -20, style);
                 // Refresh window to apply style change
                 getUser32().ShowWindow(hwnd, 0); // SW_HIDE
                 getUser32().ShowWindow(hwnd, 5); // SW_SHOW
-                System.out.println("[Stealth] Taskbar + Alt+Tab hiding: ✅");
+                System.out.println("[Stealth] Taskbar + Alt+Tab hiding: [OK] ");
             }
         } catch (Throwable e) {
             System.err.println("[Stealth] Taskbar hiding failed: " + e.getMessage());
         }
     }
 
-    // ── Feature 5: Default cursor everywhere ─────────────────────────
+    // -- Feature 5: Default cursor everywhere -------------------------
 
     private static void setDefaultCursorRecursive(Container container) {
         Cursor defaultCursor = Cursor.getDefaultCursor();
@@ -152,16 +152,16 @@ public class StealthMode {
         }
     }
 
-    // ── Window handle finder (two methods for reliability) ───────────
+    // -- Window handle finder (two methods for reliability) -----------
 
     private static long findWindowHandle(JFrame frame) {
-        // Method 1: JNA Native.getComponentID — most reliable for Swing windows
+        // Method 1: JNA Native.getComponentID -- most reliable for Swing windows
         try {
             long hwnd = Native.getComponentID(frame);
             if (hwnd != 0) return hwnd;
         } catch (Throwable ignored) {}
 
-        // Method 2: EnumWindows with title search — fallback
+        // Method 2: EnumWindows with title search -- fallback
         final long[] result = {0};
         String title = frame.getTitle();
         if (title == null || title.isBlank()) title = "MeetingCopilot";
@@ -183,7 +183,7 @@ public class StealthMode {
         return result[0];
     }
 
-    // ── JNA interface (Windows only, lazy loaded) ────────────────────
+    // -- JNA interface (Windows only, lazy loaded) --------------------
     // Only loaded when first accessed. All callers check IS_WINDOWS first,
     // so on macOS this class is never loaded and user32.dll is never referenced.
 

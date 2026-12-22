@@ -5,7 +5,7 @@ import java.nio.file.*;
 import java.util.*;
 
 /**
- * Manages job descriptions — upload, parse, match against resume, build context.
+ * Manages job descriptions -- upload, parse, match against resume, build context.
  * Files stored in ~/.meeting-copilot/job-descriptions/
  */
 public class JobDescriptionStore {
@@ -21,7 +21,7 @@ public class JobDescriptionStore {
         loadAll();
     }
 
-    // ── Load / Add / Remove ──────────────────────────────────────────
+    // -- Load / Add / Remove ------------------------------------------
 
     public void loadAll() {
         jobDescriptions.clear();
@@ -54,7 +54,7 @@ public class JobDescriptionStore {
                 // (we don't want JDs polluting the resume context)
                 content = documentStore.buildContext();
                 documentStore.removeDocument(docName);
-                // Clean up — just get the text between brackets
+                // Clean up -- just get the text between brackets
                 if (content.contains("[" + docName + "]")) {
                     int start = content.indexOf("[" + docName + "]") + docName.length() + 3;
                     content = content.substring(start).trim();
@@ -92,7 +92,7 @@ public class JobDescriptionStore {
         return jobDescriptions.getOrDefault(name, "");
     }
 
-    // ── Analysis ─────────────────────────────────────────────────────
+    // -- Analysis -----------------------------------------------------
 
     /**
      * Extract key requirements from a job description text.
@@ -186,14 +186,14 @@ public class JobDescriptionStore {
         }
 
         StringBuilder sb = new StringBuilder();
-        sb.append("═══ Resume vs Job Description Match ═══\n\n");
-        sb.append("✅ Matching skills (").append(matched.size()).append("): ");
+        sb.append("=== Resume vs Job Description Match ===\n\n");
+        sb.append("[OK]  Matching skills (").append(matched.size()).append("): ");
         sb.append(matched.isEmpty() ? "None found" : String.join(", ", matched)).append("\n\n");
-        sb.append("❌ Missing/Not mentioned (").append(missing.size()).append("): ");
-        sb.append(missing.isEmpty() ? "None — great match!" : String.join(", ", missing)).append("\n\n");
+        sb.append("[Missing] Missing/Not mentioned (").append(missing.size()).append("): ");
+        sb.append(missing.isEmpty() ? "None -- great match!" : String.join(", ", missing)).append("\n\n");
 
         if (!missing.isEmpty()) {
-            sb.append("💡 Suggestions:\n");
+            sb.append(" Suggestions:\n");
             for (String skill : missing) {
                 sb.append("  - Research and prepare to discuss ").append(skill).append(" experience\n");
             }
@@ -202,7 +202,7 @@ public class JobDescriptionStore {
         int total = matched.size() + missing.size();
         if (total > 0) {
             int pct = (matched.size() * 100) / total;
-            sb.append("\n📊 Match score: ").append(pct).append("% (").append(matched.size()).append("/").append(total).append(" skills)\n");
+            sb.append("\n[Score] Match score: ").append(pct).append("% (").append(matched.size()).append("/").append(total).append(" skills)\n");
         }
 
         return sb.toString();

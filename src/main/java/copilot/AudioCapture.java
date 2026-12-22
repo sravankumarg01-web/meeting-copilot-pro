@@ -77,23 +77,32 @@ public class AudioCapture {
         }
         // Windows Stereo Mix (captures system output)
         if (lower.contains("stereo mix") || lower.contains("what u hear")
-                || lower.contains("wave out") || lower.contains("output")) {
+                || lower.contains("wave out") || lower.contains("output mix")
+                || lower.contains("rec. playback") || lower.contains("recording playback")) {
             return DeviceType.SYSTEM_AUDIO;
         }
         // VB-CABLE (popular Windows virtual audio)
         if (lower.contains("cable output") || lower.contains("vb-audio")
-                || lower.contains("vb-cable") || lower.contains("virtual cable")) {
+                || lower.contains("vb-cable") || lower.contains("virtual cable")
+                || lower.contains("voicemeeter")) {
             return DeviceType.SYSTEM_AUDIO;
         }
         // Zoom/Teams/Meet virtual audio (captures meeting audio)
         if (lower.contains("zoom") || lower.contains("teams")
                 || lower.contains("webex") || lower.contains("meet")
-                || lower.contains("discord") || lower.contains("skype")) {
+                || lower.contains("discord") || lower.contains("skype")
+                || lower.contains("slack")) {
             return DeviceType.MEETING_AUDIO;
         }
         // Splashtop/remote desktop audio
         if (lower.contains("splashtop") || lower.contains("remote")) {
             return DeviceType.MEETING_AUDIO;
+        }
+        // Windows audio devices that might be output loopback
+        if (desc.contains("output") || lower.contains("output")
+                || lower.contains("speaker") || lower.contains("headphone")) {
+            // Only if it shows up as a recording device (TargetDataLine)
+            return DeviceType.SYSTEM_AUDIO;
         }
         // Microphone devices
         if (lower.contains("mic") || lower.contains("built-in")
@@ -201,12 +210,12 @@ public class AudioCapture {
         return recording;
     }
 
-    // ── Device types ─────────────────────────────────────────────────
+    // -- Device types -------------------------------------------------
 
     public enum DeviceType {
-        MICROPHONE("🎤 Mic"),
-        SYSTEM_AUDIO("🔊 System Audio"),
-        MEETING_AUDIO("📞 Meeting Audio"),
+        MICROPHONE("[Mic]"),
+        SYSTEM_AUDIO("[System]"),
+        MEETING_AUDIO("[Meeting]"),
         DEFAULT("Default"),
         OTHER("");
 

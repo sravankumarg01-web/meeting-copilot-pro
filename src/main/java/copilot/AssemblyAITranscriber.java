@@ -14,7 +14,7 @@ import java.util.function.Consumer;
  * Real-time speech-to-text using AssemblyAI's WebSocket streaming API.
  * Very high accuracy. 100 hours free on signup.
  *
- * Flow: Get temp token → Connect WebSocket → Send base64 audio → Receive transcripts
+ * Flow: Get temp token -> Connect WebSocket -> Send base64 audio -> Receive transcripts
  */
 public class AssemblyAITranscriber {
 
@@ -62,7 +62,7 @@ public class AssemblyAITranscriber {
             webSocket = client.newWebSocket(wsReq, new WebSocketListener() {
                 @Override
                 public void onOpen(WebSocket ws, Response response) {
-                    statusCallback.accept("[AssemblyAI connected ✅ — speak now!]");
+                    statusCallback.accept("[AssemblyAI connected [OK]  -- speak now!]");
                     startAudioSender(ws);
                 }
 
@@ -98,7 +98,7 @@ public class AssemblyAITranscriber {
             int chunksSent = 0;
             // AssemblyAI v3 wants chunks between 20-1000ms
             // At 16kHz 16-bit mono: 1 second = 32000 bytes
-            // 100ms = 3200 bytes — very fast chunk size for real-time
+            // 100ms = 3200 bytes -- very fast chunk size for real-time
             int maxChunkBytes = 3200;
 
             while (running) {
@@ -142,7 +142,7 @@ public class AssemblyAITranscriber {
                     textCallback.accept(text);
                 }
             }
-            // Session begin — ignore
+            // Session begin -- ignore
             else if ("Begin".equalsIgnoreCase(type)) {
                 // connected successfully
             }

@@ -62,7 +62,7 @@ public class DeepgramTranscriber {
         webSocket = client.newWebSocket(request, new WebSocketListener() {
             @Override
             public void onOpen(WebSocket ws, Response response) {
-                statusCallback.accept("[Deepgram connected ✅ — speak now!]");
+                statusCallback.accept("[Deepgram connected [OK]  -- speak now!]");
                 startAudioSender(ws);
             }
 

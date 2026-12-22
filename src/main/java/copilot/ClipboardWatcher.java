@@ -11,8 +11,8 @@ import java.util.function.Consumer;
 
 /**
  * Detects screenshots from two sources:
- * 1. Clipboard — Win+Shift+S (Windows) copies to clipboard
- * 2. File watcher — Cmd+Shift+4 (Mac) saves to Desktop
+ * 1. Clipboard -- Win+Shift+S (Windows) copies to clipboard
+ * 2. File watcher -- Cmd+Shift+4 (Mac) saves to Desktop
  *
  * Both are monitored simultaneously.
  */
@@ -36,7 +36,7 @@ public class ClipboardWatcher {
         boolean isWindows = System.getProperty("os.name", "").toLowerCase().contains("win");
 
         if (isWindows) {
-            // Windows: Win+Shift+S goes to clipboard — watch clipboard
+            // Windows: Win+Shift+S goes to clipboard -- watch clipboard
             startClipboardWatcher();
         }
 
@@ -44,11 +44,11 @@ public class ClipboardWatcher {
         startFileWatcher();
 
         String shortcut = isWindows ? "Win+Shift+S" : "Cmd+Shift+4";
-        statusCallback.accept("[[Screenshot] Ready — " + shortcut + " for screenshot, or [Screenshot] button]");
+        statusCallback.accept("[[Screenshot] Ready -- " + shortcut + " for screenshot, or [Screenshot] button]");
     }
 
     /**
-     * Windows clipboard watcher — detects Win+Shift+S screenshots.
+     * Windows clipboard watcher -- detects Win+Shift+S screenshots.
      */
     private void startClipboardWatcher() {
         Thread t = new Thread(() -> {
@@ -83,7 +83,7 @@ public class ClipboardWatcher {
     }
 
     /**
-     * File watcher — detects Mac screenshots saved to Desktop.
+     * File watcher -- detects Mac screenshots saved to Desktop.
      * Also watches Windows Pictures/Screenshots folder.
      */
     private void startFileWatcher() {
@@ -135,13 +135,13 @@ public class ClipboardWatcher {
     }
 
     /**
-     * Take a screenshot programmatically — works on all platforms.
+     * Take a screenshot programmatically -- works on all platforms.
      */
     public void captureNow() {
         new Thread(() -> {
             try {
                 String base64 = ScreenCapture.captureFullScreen();
-                statusCallback.accept("[[Screenshot] Screen captured — analyzing...]");
+                statusCallback.accept("[[Screenshot] Screen captured -- analyzing...]");
                 onImageCaptured.accept(base64);
             } catch (Exception e) {
                 statusCallback.accept("[[Screenshot] Capture failed: " + e.getMessage() + "]");

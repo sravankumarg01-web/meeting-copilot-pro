@@ -14,7 +14,7 @@ import java.util.function.Consumer;
  * Creates a full-screen transparent overlay where the user can drag to select a region.
  * The selected region is captured, converted to base64, and passed to the callback.
  *
- * Usage: MouseSelector.select(callback) — opens overlay, user drags, region captured.
+ * Usage: MouseSelector.select(callback) -- opens overlay, user drags, region captured.
  */
 public class MouseSelector {
 
@@ -33,7 +33,7 @@ public class MouseSelector {
     public static class CaptureResult {
         public final String base64Image;
         public final Rectangle region;
-        public final String extractedText; // OCR placeholder — set by caller
+        public final String extractedText; // OCR placeholder -- set by caller
 
         public CaptureResult(String base64Image, Rectangle region) {
             this.base64Image = base64Image;
@@ -42,7 +42,7 @@ public class MouseSelector {
         }
     }
 
-    // ── Overlay window ───────────────────────────────────────────────
+    // -- Overlay window -----------------------------------------------
 
     private static class SelectorOverlay extends JWindow {
         private Point startPoint;
@@ -100,7 +100,7 @@ public class MouseSelector {
                         g2.setStroke(new BasicStroke(2));
                         g2.drawRect(sel.x, sel.y, sel.width, sel.height);
                         // Dimension label
-                        String dims = sel.width + " × " + sel.height;
+                        String dims = sel.width + " x " + sel.height;
                         g2.setFont(new Font("SansSerif", Font.BOLD, 12));
                         g2.setColor(new Color(0xA7, 0x8B, 0xFA));
                         g2.drawString(dims, sel.x + 4, sel.y - 6);
@@ -109,7 +109,7 @@ public class MouseSelector {
                     // Instructions
                     g2.setFont(new Font("SansSerif", Font.PLAIN, 14));
                     g2.setColor(new Color(255, 255, 255, 200));
-                    String msg = dragging ? "Release to capture" : "Drag to select region  •  ESC to cancel  •  Right-click to cancel";
+                    String msg = dragging ? "Release to capture" : "Drag to select region  *  ESC to cancel  *  Right-click to cancel";
                     FontMetrics fm = g2.getFontMetrics();
                     g2.drawString(msg, (getWidth() - fm.stringWidth(msg)) / 2, 30);
 

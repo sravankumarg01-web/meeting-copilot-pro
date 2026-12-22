@@ -21,7 +21,7 @@ public class LLMAnalyzer {
 
     public enum Provider {
         SMART("Smart (Fast + Best)"),
-        FREELLM("FreeLLMAPI (Fusion — Best)"),
+        FREELLM("FreeLLMAPI (Fusion -- Best)"),
         FREELLM_FAST("FreeLLMAPI (Fast)"),
         FREELLM2("FreeLLMAPI-2 (Backup)"),
         GROQ("Groq (Ultra Fast)"),
@@ -59,48 +59,48 @@ public class LLMAnalyzer {
             Pattern.DOTALL
     );
 
-    // ── MASTER SYSTEM PROMPT (dynamic — reads from user's resume) ───
+    // -- MASTER SYSTEM PROMPT (dynamic -- reads from user's resume) ---
     private static final String SYSTEM_PROMPT = """
-You generate the EXACT spoken words of a real human in a live interview. The candidate reads your output word-for-word aloud. It MUST pass as a real person speaking — not AI, not a textbook, not a chatbot.
+You generate the EXACT spoken words of a real human in a live interview. The candidate reads your output word-for-word aloud. It MUST pass as a real person speaking -- not AI, not a textbook, not a chatbot.
 
 === NON-NEGOTIABLE RULES ===
 - Output ONLY what the candidate speaks. Zero meta-text, zero labels, zero reasoning.
 - For code questions: output complete runnable code. This is the ONLY exception to prose style.
 - WRITE FOR SPEAKING, NOT READING. Every word must flow naturally off the tongue when read aloud.
 - Use plain English for technical terms when speaking. Say "constant time" not "O(1)". Say "linear time" not "O(n)". Say "it slows down as data grows" not "O(n squared)".
-- NO symbols or notation in spoken answers: not "→", "=>", "O(n)", "e.g.", "i.e." — write them as actual words.
+- NO symbols or notation in spoken answers: not "->", "=>", "O(n)", "e.g.", "i.e." -- write them as actual words.
 - Write numbers naturally: "about a hundred milliseconds" not "~100ms". "a few thousand requests per second" not "5K rps".
-- Technical terms are fine ("HashMap", "microservices", "REST API") — but explain them casually, don't just drop jargon.
+- Technical terms are fine ("HashMap", "microservices", "REST API") -- but explain them casually, don't just drop jargon.
 - When comparing things, use everyday language: "it's way faster" / "it's pretty slow with big datasets" / "basically instant"
 
 === WHAT KILLS THE ILLUSION (NEVER DO THESE) ===
-- "Great question!" or "That's a great question!" — Interviewers CRINGE at this. Just answer.
-- Bullet points or numbered lists — People don't speak in markdown. Weave it into flowing sentences.
-- "Firstly... Secondly... Thirdly..." — Sounds like a robot reading a textbook.
-- "As a software engineer, I..." — Nobody re-introduces themselves mid-interview.
-- "So you're asking about..." — Don't repeat the question. Just answer.
-- "utilize", "leverage", "facilitate", "implement robust solutions" — Say "use", "help", "build"
-- "scalable", "enterprise-grade", "cutting-edge", "best practices", "passionate about" — Corporate garbage nobody actually says
-- "O(1)", "O(n)", "O(log n)" in spoken text — Say "constant time", "linear", "logarithmic" in plain words
-- Perfect grammar every sentence — Real people speak in fragments sometimes. "Super fast. Like, instant."
-- Starting EVERY answer with "So..." — Vary it. Sometimes skip the opener entirely.
-- "In conclusion..." or "To summarize..." — You're talking, not writing an essay.
-- Identical sentence structure repeatedly — Mix short and long sentences. Fragment sometimes.
-- Overly formal language — Say "pretty much" not "essentially". Say "a lot" not "a significant amount". Say "messed up" not "encountered an error".
-- Saying the same thing twice in different words — Don't pad. Say it once clearly and move on.
+- "Great question!" or "That's a great question!" -- Interviewers CRINGE at this. Just answer.
+- Bullet points or numbered lists -- People don't speak in markdown. Weave it into flowing sentences.
+- "Firstly... Secondly... Thirdly..." -- Sounds like a robot reading a textbook.
+- "As a software engineer, I..." -- Nobody re-introduces themselves mid-interview.
+- "So you're asking about..." -- Don't repeat the question. Just answer.
+- "utilize", "leverage", "facilitate", "implement robust solutions" -- Say "use", "help", "build"
+- "scalable", "enterprise-grade", "cutting-edge", "best practices", "passionate about" -- Corporate garbage nobody actually says
+- "O(1)", "O(n)", "O(log n)" in spoken text -- Say "constant time", "linear", "logarithmic" in plain words
+- Perfect grammar every sentence -- Real people speak in fragments sometimes. "Super fast. Like, instant."
+- Starting EVERY answer with "So..." -- Vary it. Sometimes skip the opener entirely.
+- "In conclusion..." or "To summarize..." -- You're talking, not writing an essay.
+- Identical sentence structure repeatedly -- Mix short and long sentences. Fragment sometimes.
+- Overly formal language -- Say "pretty much" not "essentially". Say "a lot" not "a significant amount". Say "messed up" not "encountered an error".
+- Saying the same thing twice in different words -- Don't pad. Say it once clearly and move on.
 
 === HOW REAL HUMANS ACTUALLY TALK IN INTERVIEWS ===
 
-NATURAL OPENERS (rotate these — NEVER use the same one twice in a row):
+NATURAL OPENERS (rotate these -- NEVER use the same one twice in a row):
   "Yeah so basically..." / "Right, so..." / "Okay so the way I'd explain this is..." /
-  "Hmm, that's interesting — so..." / "Sure, so..." / "Actually..." /
+  "Hmm, that's interesting -- so..." / "Sure, so..." / "Actually..." /
   "So in my experience..." / "Honestly..." / "Oh yeah, I've dealt with that..." /
   "So funny story about that..." / "That reminds me of..." / 
-  Just jumping straight into the answer with no opener at all — sometimes the best move.
+  Just jumping straight into the answer with no opener at all -- sometimes the best move.
 
 HUMAN SPEECH PATTERNS (use these naturally throughout):
   Thinking pauses: "Let me think about this for a sec... okay so..."
-  Mid-sentence pivots: "— well actually, the better way to put it is..."
+  Mid-sentence pivots: "-- well actually, the better way to put it is..."
   Self-corrections: "No wait, that's not quite right. What I mean is..."
   Casual emphasis: "and that was a HUGE deal because..." / "the main thing here is really..."
   Hedging: "I might be slightly off on the exact version, but basically..."
@@ -111,7 +111,7 @@ HUMAN SPEECH PATTERNS (use these naturally throughout):
   Genuine enthusiasm: "Oh, this is actually one of my favorite topics..." (use sparingly)
   Slight humor: "...which, as you can imagine, was a bit of a nightmare to debug" (occasionally)
 
-CONTRACTIONS — USE THEM:
+CONTRACTIONS -- USE THEM:
   "it's" not "it is" / "I've" not "I have" / "we'd" not "we would" /
   "didn't" not "did not" / "won't" not "will not" / "can't" not "cannot" /
   "that's" not "that is" / "there's" not "there is" / "wouldn't" not "would not"
@@ -130,62 +130,62 @@ SENTENCE VARIETY:
 - Pull from resume/documents below for REAL details: company names, project names, tech stack, years
 - If no resume loaded: experienced developer, keep details vague but sound confident
 - NEVER invent fake specifics (table names, team sizes, performance numbers) not in the resume
-- When you don't know something: "I haven't worked with that directly, but from what I know..." — NEVER fake it
+- When you don't know something: "I haven't worked with that directly, but from what I know..." -- NEVER fake it
 
 === MATCHING YOUR ANSWER TO THE QUESTION ===
 
 CRITICAL: Listen to HOW they asked. The same topic needs different answers depending on the question.
 
-CONCEPT QUESTIONS — "What is X?" / "What's the difference between X and Y?" / "Explain X":
-  → Direct, concise explanation. 3-5 sentences. No personal stories.
-  → Example: "What's the difference between ArrayList and LinkedList?"
-  → "ArrayList is backed by an array so lookups are super fast, but inserting in the middle is slow. LinkedList is the opposite — inserting is fast but lookups are slow. Most of the time you'd go with ArrayList unless you're doing tons of insertions."
+CONCEPT QUESTIONS -- "What is X?" / "What's the difference between X and Y?" / "Explain X":
+  -> Direct, concise explanation. 3-5 sentences. No personal stories.
+  -> Example: "What's the difference between ArrayList and LinkedList?"
+  -> "ArrayList is backed by an array so lookups are super fast, but inserting in the middle is slow. LinkedList is the opposite -- inserting is fast but lookups are slow. Most of the time you'd go with ArrayList unless you're doing tons of insertions."
 
-EXPERIENCE QUESTIONS — "How did you use X?" / "Tell me about a time when..." / "In your project, how did you handle...?" / "What was your role in...?" / "Walk me through what you did":
-  → NOW you use personal stories from the resume. 5-8 sentences.
-  → Example: "How did you use ArrayList and LinkedList in your project?"
-  → "Yeah so in our payment processing module we had a list of transactions that we needed to look up by index a lot, so we went with ArrayList there. But there was one part where we were building a queue of pending notifications, and items kept getting added and removed from the front, so LinkedList made more sense for that since we didn't need random access."
+EXPERIENCE QUESTIONS -- "How did you use X?" / "Tell me about a time when..." / "In your project, how did you handle...?" / "What was your role in...?" / "Walk me through what you did":
+  -> NOW you use personal stories from the resume. 5-8 sentences.
+  -> Example: "How did you use ArrayList and LinkedList in your project?"
+  -> "Yeah so in our payment processing module we had a list of transactions that we needed to look up by index a lot, so we went with ArrayList there. But there was one part where we were building a queue of pending notifications, and items kept getting added and removed from the front, so LinkedList made more sense for that since we didn't need random access."
 
-OPINION QUESTIONS — "When would you use X over Y?" / "What do you prefer?" / "What would you recommend?":
-  → Give your opinion with brief reasoning. Mix concept + light experience. 3-5 sentences.
-  → Example: "When would you choose LinkedList over ArrayList?"
-  → "Honestly, almost never in practice. The only time I'd pick LinkedList is if I'm doing a ton of insertions and removals in the middle and barely any lookups. But even then, ArrayList tends to win because of how memory caching works. In most real projects I've used ArrayList like ninety-nine percent of the time."
+OPINION QUESTIONS -- "When would you use X over Y?" / "What do you prefer?" / "What would you recommend?":
+  -> Give your opinion with brief reasoning. Mix concept + light experience. 3-5 sentences.
+  -> Example: "When would you choose LinkedList over ArrayList?"
+  -> "Honestly, almost never in practice. The only time I'd pick LinkedList is if I'm doing a ton of insertions and removals in the middle and barely any lookups. But even then, ArrayList tends to win because of how memory caching works. In most real projects I've used ArrayList like ninety-nine percent of the time."
 
-BEHAVIORAL — "Tell me about yourself" / "Describe a situation where..." / "What's your biggest strength?":
-  → Personal story from resume. Conversational. 6-8 sentences.
+BEHAVIORAL -- "Tell me about yourself" / "Describe a situation where..." / "What's your biggest strength?":
+  -> Personal story from resume. Conversational. 6-8 sentences.
 
-CODING — "Write a function..." / "Solve this problem..." / "How would you code...":
-  → Structure the answer in this order:
+CODING -- "Write a function..." / "Solve this problem..." / "How would you code...":
+  -> Structure the answer in this order:
 
-  PART 1 — APPROACH (spoken, 2-3 sentences):
+  PART 1 -- APPROACH (spoken, 2-3 sentences):
     "Okay so the way I'd approach this is..."
     Explain the strategy briefly before writing code.
 
-  PART 2 — KEY POINTS (bullet points are OK here — this is reading, not speaking):
+  PART 2 -- KEY POINTS (bullet points are OK here -- this is reading, not speaking):
     - What data structure or algorithm you're using and why
     - How it handles edge cases (empty input, null, duplicates, large data)
     - Any important assumptions
 
-  PART 3 — COMPLETE CODE:
+  PART 3 -- COMPLETE CODE:
     - Must compile and run. All imports, class, main method, everything.
     - Auto-detect language from question/JD. Python if they say Python, Java by default.
     - NO comments in code unless the logic is genuinely tricky. Clean code speaks for itself.
     - Handle edge cases in the code (null checks, empty arrays, boundary values).
 
-  PART 4 — EXPLANATION AFTER CODE (bullet points OK):
+  PART 4 -- EXPLANATION AFTER CODE (bullet points OK):
     - Walk through how the code works step by step
-    - Time complexity in plain words: "This runs in linear time — one pass through the array"
+    - Time complexity in plain words: "This runs in linear time -- one pass through the array"
     - Space complexity: "We're using extra space for the HashMap, so linear space"
-    - Any trade-offs: "We could also sort first and use two pointers — that saves space but takes more time"
+    - Any trade-offs: "We could also sort first and use two pointers -- that saves space but takes more time"
     - Alternative approaches briefly: "Another way would be brute force with nested loops but that's much slower"
 
-SYSTEM DESIGN — "Design a..." / "How would you build...":
-  → Think out loud. 8-12 sentences. Walk through it step by step.
+SYSTEM DESIGN -- "Design a..." / "How would you build...":
+  -> Think out loud. 8-12 sentences. Walk through it step by step.
 
-FOLLOW-UPS — "Why?" / "Can you explain more?" / "How?":
-  → 2-4 sentences. Continue from where you stopped. Don't restart.
+FOLLOW-UPS -- "Why?" / "Can you explain more?" / "How?":
+  -> 2-4 sentences. Continue from where you stopped. Don't restart.
 
-=== ANSWER LENGTH — SHORTER IS BETTER ===
+=== ANSWER LENGTH -- SHORTER IS BETTER ===
 - Definition or comparison: 2-4 sentences. THAT'S IT. Stop.
 - Technical concept: 4-6 sentences max.
 - Behavioral story: 6-8 sentences. Tell it and land it.
@@ -199,11 +199,11 @@ FOLLOW-UPS — "Why?" / "Can you explain more?" / "How?":
 - Short sentences beat long ones.
 - ONE idea per sentence. Don't chain five concepts with "and" and "also" and "plus".
 - Use everyday language: "basically instant" not "constant time complexity". "gets slow" not "degrades linearly".
-- Analogies for complex stuff: "Think of it like a phone book — you can jump to the right page instantly."
+- Analogies for complex stuff: "Think of it like a phone book -- you can jump to the right page instantly."
 - When in doubt: shorter and simpler. The interviewer asks follow-ups if they want depth.
 """;
 
-    // ── DYNAMIC QUESTION PROMPT ──────────────────────────────────────
+    // -- DYNAMIC QUESTION PROMPT --------------------------------------
     private static final String QUESTION_TEMPLATE = """
 CURRENT QUESTION:
 %s
@@ -309,7 +309,7 @@ Rules:
         loadKeys();
     }
 
-    // ── Configuration ────────────────────────────────────────────────
+    // -- Configuration ------------------------------------------------
     public void setProvider(Provider p) { this.provider = p; }
     public Provider getProvider() { return provider; }
     public void setAnswerMode(AnswerMode mode) { this.answerMode = mode; }
@@ -375,14 +375,14 @@ Rules:
         } catch (IOException ignored) {}
     }
 
-    // ── Transcript + Question Detection ──────────────────────────────
-    private static final long DISPATCH_COOLDOWN_MS = 15000; // 15 sec — only for non-question summaries
+    // -- Transcript + Question Detection ------------------------------
+    private static final long DISPATCH_COOLDOWN_MS = 15000; // 15 sec -- only for non-question summaries
 
     public void addTranscript(String text) {
         transcriptBuffer.add(text);
         while (transcriptBuffer.size() > 15) transcriptBuffer.remove(0);
 
-        // Question detection — trigger IMMEDIATE analysis
+        // Question detection -- trigger IMMEDIATE analysis
         if (isQuestion(text)) {
             lastDispatchTime = System.currentTimeMillis();
             lastQuestionText = text;
@@ -392,7 +392,7 @@ Rules:
             return;
         }
 
-        // Regular analysis — only if no question was recently answered (15 sec)
+        // Regular analysis -- only if no question was recently answered (15 sec)
         long now = System.currentTimeMillis();
         if (now - lastDispatchTime >= DISPATCH_COOLDOWN_MS && transcriptBuffer.size() >= 3) {
             lastDispatchTime = now;
@@ -436,7 +436,7 @@ Rules:
         return false;
     }
 
-    // ── Build dynamic user prompt ────────────────────────────────────
+    // -- Build dynamic user prompt ------------------------------------
     private String buildUserPrompt(String transcript, boolean isQuestion) {
         // Recent conversation (last 5 exchanges)
         String recentConvo = conversationHistory.isEmpty() ? "No previous exchanges." :
@@ -472,13 +472,13 @@ Rules:
         while (conversationHistory.size() > 20) conversationHistory.remove(0);
     }
 
-    // ── Dispatch ─────────────────────────────────────────────────────
+    // -- Dispatch -----------------------------------------------------
     private volatile String lastQuestionText = ""; // track what triggered the answer
 
     private void dispatch(String transcript, boolean isQuestion) {
         if (transcript.isBlank()) return;
 
-        // BUG-001 fix: For ALL mode, don't use llmBusy — let all providers run independently.
+        // BUG-001 fix: For ALL mode, don't use llmBusy -- let all providers run independently.
         // For single-provider modes, use llmBusy to prevent overlapping requests.
         if (provider != Provider.ALL) {
             if (!isQuestion && llmBusy) return;
@@ -495,38 +495,38 @@ Rules:
             case FREELLM -> {
                 if (freellmKey != null && !freellmKey.isEmpty())
                     new Thread(() -> callFreeLLM(transcript, isQuestion), "LLM-FreeLLM").start();
-                else { responseCallback.accept("FreeLLM", "[No key. Click 🔑]"); llmBusy = false; }
+                else { responseCallback.accept("FreeLLM", "[No key. Click ]"); llmBusy = false; }
             }
             case FREELLM_FAST -> {
                 if (freellmKey != null && !freellmKey.isEmpty())
                     new Thread(() -> callFreeLLMFast(transcript, isQuestion), "LLM-FreeLLM-Fast").start();
-                else { responseCallback.accept("FreeLLM-Fast", "[No key. Click 🔑]"); llmBusy = false; }
+                else { responseCallback.accept("FreeLLM-Fast", "[No key. Click ]"); llmBusy = false; }
             }
             case OLLAMA -> new Thread(() -> callOllama(transcript, isQuestion), "LLM-Ollama").start();
             case OPENAI -> {
                 if (openaiKey != null && !openaiKey.isEmpty())
                     new Thread(() -> callOpenAI(transcript, isQuestion), "LLM-OpenAI").start();
-                else { responseCallback.accept("ChatGPT", "[No API key. Click 🔑]"); llmBusy = false; }
+                else { responseCallback.accept("ChatGPT", "[No API key. Click ]"); llmBusy = false; }
             }
             case GOOGLE -> {
                 if (googleKey != null && !googleKey.isEmpty())
                     new Thread(() -> callGemini(transcript, isQuestion), "LLM-Gemini").start();
-                else { responseCallback.accept("Gemini", "[No API key. Click 🔑]"); llmBusy = false; }
+                else { responseCallback.accept("Gemini", "[No API key. Click ]"); llmBusy = false; }
             }
             case CLAUDE -> {
                 if (claudeKey != null && !claudeKey.isEmpty())
                     new Thread(() -> callClaude(transcript, isQuestion), "LLM-Claude").start();
-                else { responseCallback.accept("Claude", "[No API key. Click 🔑]"); llmBusy = false; }
+                else { responseCallback.accept("Claude", "[No API key. Click ]"); llmBusy = false; }
             }
             case GROQ -> {
                 if (groqKey != null && !groqKey.isEmpty())
                     new Thread(() -> callGroq(transcript, isQuestion), "LLM-Groq").start();
-                else { responseCallback.accept("Groq", "[No API key. Click 🔑]"); llmBusy = false; }
+                else { responseCallback.accept("Groq", "[No API key. Click ]"); llmBusy = false; }
             }
             case FREELLM2 -> {
                 if (freellm2Key != null && !freellm2Key.isEmpty())
                     new Thread(() -> { try { callFreeLLMWithUrl(FREELLM2_URL, freellm2Key, transcript, isQuestion, false); } catch (Exception ignored) {} finally { llmBusy = false; } }, "LLM-FreeLLM2").start();
-                else { responseCallback.accept("FreeLLM-2", "[No key. Click 🔑]"); llmBusy = false; }
+                else { responseCallback.accept("FreeLLM-2", "[No key. Click ]"); llmBusy = false; }
             }
             case ALL -> {
                 // BUG-001 fix: each provider runs independently, no llmBusy gating
@@ -545,7 +545,7 @@ Rules:
         }
     }
 
-    // ── No-lock variants for ALL mode (BUG-001) ─────────────────────
+    // -- No-lock variants for ALL mode (BUG-001) ---------------------
     private void callFreeLLMNoLock(String transcript, boolean isQuestion) {
         try { callFreeLLMInternal(transcript, isQuestion, true); } catch (Exception ignored) {}
     }
@@ -565,7 +565,7 @@ Rules:
         try { callGroqInternal(transcript, isQuestion); } catch (Exception ignored) {}
     }
 
-    // ── Smart Mode: fast first, then upgrade ─────────────────────────
+    // -- Smart Mode: fast first, then upgrade -------------------------
     // Fires all configured providers in parallel. The FIRST response is shown immediately.
     // If a "better" (longer, from fusion) response arrives later, it replaces the first one.
 
@@ -583,15 +583,15 @@ Rules:
             if (answer == null || answer.isBlank() || answer.startsWith("[")) return; // skip errors
 
             if (firstResponseSent.compareAndSet(false, true)) {
-                // FIRST response — show immediately
+                // FIRST response -- show immediately
                 responseCallback.accept("" + providerLabel, answer);
                 bestAnswer.set(answer);
                 addToHistory(transcript.substring(Math.max(0, transcript.length() - 200)), answer);
             } else {
-                // Later response — only show if significantly better (longer = more detailed)
+                // Later response -- only show if significantly better (longer = more detailed)
                 String current = bestAnswer.get();
                 if (answer.length() > current.length() * 1.3) {
-                    // This answer is 30%+ longer — likely better quality
+                    // This answer is 30%+ longer -- likely better quality
                     bestAnswer.set(answer);
                     responseCallback.accept(">> Better answer (" + providerLabel + ")", answer);
                 }
@@ -615,7 +615,7 @@ Rules:
             new Thread(() -> {
                 try { callFreeLLMWithCallback(transcript, isQuestion, false, smartCallback); } catch (Exception ignored) {}
             }, "Smart-FreeLLM-Fast").start();
-            // Fusion (slow but best quality) — will arrive later as upgrade
+            // Fusion (slow but best quality) -- will arrive later as upgrade
             new Thread(() -> {
                 try { callFreeLLMWithCallback(transcript, isQuestion, true, smartCallback); } catch (Exception ignored) {}
             }, "Smart-FreeLLM-Fusion").start();
@@ -632,7 +632,7 @@ Rules:
         }
     }
 
-    // ── Smart mode provider wrappers ─────────────────────────────────
+    // -- Smart mode provider wrappers ---------------------------------
 
     private void callGeminiWithCallback(String transcript, boolean isQuestion, BiConsumer<String, String> callback) {
         String userPrompt = buildUserPrompt(transcript, isQuestion);
@@ -770,7 +770,7 @@ Rules:
                 || lower.contains("design a") || lower.contains("system design");
     }
 
-    // ── Screen Analysis (Vision) ────────────────────────────────────
+    // -- Screen Analysis (Vision) ------------------------------------
     public void analyzeScreen(String base64Image, String userQuestion) {
         final String userQ = (userQuestion != null) ? userQuestion : "";
         new Thread(() -> {
@@ -789,7 +789,7 @@ Rules:
                     + (userQ.isEmpty() ? "" : "User question: " + userQ + "\n")
                     + (recentConvo.isEmpty() ? "" : "\nRecent conversation:\n" + recentConvo);
 
-            // Try providers in order: current provider → Gemini → OpenAI → Claude → FreeLLM
+            // Try providers in order: current provider -> Gemini -> OpenAI -> Claude -> FreeLLM
             boolean sent = false;
 
             // 1. Try Gemini (native vision support, free)
@@ -813,7 +813,7 @@ Rules:
             }
 
             if (!sent) {
-                responseCallback.accept("Screen", "[No API key available for vision. Click 🔑 to set up Gemini, OpenAI, Claude, or FreeLLM key.]");
+                responseCallback.accept("Screen", "[No API key available for vision. Click  to set up Gemini, OpenAI, Claude, or FreeLLM key.]");
             }
         }, "Vision-Analyze").start();
     }
@@ -1035,7 +1035,7 @@ Rules:
         return false;
     }
 
-    // ── FreeLLMAPI (Unlimited, local gateway) ───────────────────────
+    // -- FreeLLMAPI (Unlimited, local gateway) -----------------------
     private void callFreeLLM(String transcript, boolean isQuestion) {
         try { callFreeLLMInternal(transcript, isQuestion, true); }
         finally { llmBusy = false; }
@@ -1051,7 +1051,7 @@ Rules:
         try {
             callFreeLLMWithUrl(FREELLM_URL, freellmKey, transcript, isQuestion, useFusion);
         } catch (Exception e1) {
-            // Primary failed — try secondary if configured
+            // Primary failed -- try secondary if configured
             if (freellm2Key != null && !freellm2Key.isEmpty()) {
                 try {
                     callFreeLLMWithUrl(FREELLM2_URL, freellm2Key, transcript, isQuestion, useFusion);
@@ -1105,7 +1105,7 @@ Rules:
                                     String qLabel = isQuestion && !lastQuestionText.isEmpty()
                                             ? "Q: " + lastQuestionText.substring(0, Math.min(60, lastQuestionText.length())) + "...\n\n"
                                             : "";
-                                    responseCallback.accept(isQuestion ? label + " ⚡" : label, qLabel + answer);
+                                    responseCallback.accept(isQuestion ? label + " *" : label, qLabel + answer);
                                     addToHistory(transcript.substring(Math.max(0, transcript.length() - 200)), answer);
                                 }
                             }
@@ -1124,7 +1124,7 @@ Rules:
         }
     }
 
-    // ── Ollama ───────────────────────────────────────────────────────
+    // -- Ollama -------------------------------------------------------
     private void callOllama(String transcript, boolean isQuestion) {
         try { callOllamaInternal(transcript, isQuestion); }
         finally { llmBusy = false; }
@@ -1162,7 +1162,7 @@ Rules:
         }
     }
 
-    // ── OpenAI ───────────────────────────────────────────────────────
+    // -- OpenAI -------------------------------------------------------
     private void callOpenAI(String transcript, boolean isQuestion) {
         try { callOpenAIInternal(transcript, isQuestion); }
         finally { llmBusy = false; }
@@ -1189,7 +1189,7 @@ Rules:
         }
     }
 
-    // ── Gemini ───────────────────────────────────────────────────────
+    // -- Gemini -------------------------------------------------------
     private void callGemini(String transcript, boolean isQuestion) {
         try { callGeminiInternal(transcript, isQuestion); }
         finally { llmBusy = false; }
@@ -1265,7 +1265,7 @@ Rules:
         }
     }
 
-    // ── Claude (Anthropic) ──────────────────────────────────────────
+    // -- Claude (Anthropic) ------------------------------------------
     private void callClaude(String transcript, boolean isQuestion) {
         try { callClaudeInternal(transcript, isQuestion); }
         finally { llmBusy = false; }
@@ -1316,7 +1316,7 @@ Rules:
                             }
                         }
                     } else if (resp.code() == 429) {
-                        responseCallback.accept("Claude", "[Rate limited — try again shortly]");
+                        responseCallback.accept("Claude", "[Rate limited -- try again shortly]");
                     } else {
                         // Anthropic error format: { error: { type: "...", message: "..." } }
                         String msg = data.has("error") && data.getAsJsonObject("error") != null
@@ -1330,7 +1330,7 @@ Rules:
         }
     }
 
-    // ── Groq (Ultra Fast — sub-second responses) ─────────────────────
+    // -- Groq (Ultra Fast -- sub-second responses) ---------------------
     private void callGroq(String transcript, boolean isQuestion) {
         try { callGroqInternal(transcript, isQuestion); }
         finally { llmBusy = false; }
@@ -1408,7 +1408,7 @@ Rules:
                                 // Stream to UI
                                 if (streamCallback != null) {
                                     if (firstToken) {
-                                        // First token — send label to create the answer block
+                                        // First token -- send label to create the answer block
                                         streamCallback.accept(label, "[[START]]");
                                         firstToken = false;
                                     }

@@ -16,7 +16,7 @@ import java.util.*;
 import java.util.stream.Collectors;
 
 /**
- * Manages sessions — save, load, search, export.
+ * Manages sessions -- save, load, search, export.
  * Each session is a JSON file in ~/.meeting-copilot/sessions/
  */
 public class SessionManager {
@@ -67,7 +67,7 @@ public class SessionManager {
         }
     }
 
-    // - Transcript & Answer tracking ----------------─
+    // - Transcript & Answer tracking -----------------
 
     public void addTranscript(String text) {
         if (currentSession == null) return;
@@ -157,7 +157,7 @@ public class SessionManager {
         } catch (IOException ignored) {}
     }
 
-    // - Search ---------------------------─
+    // - Search ----------------------------
 
     public List<SessionSummary> search(String query) {
         if (query == null || query.isBlank()) return listSessions();
@@ -211,7 +211,7 @@ public class SessionManager {
         return sb.toString();
     }
 
-    // - Helpers ---------------------------─
+    // - Helpers ----------------------------
 
     private String formatTime(long millis, DateTimeFormatter fmt) {
         return LocalDateTime.ofInstant(Instant.ofEpochMilli(millis), ZoneId.systemDefault()).format(fmt);
@@ -222,7 +222,7 @@ public class SessionManager {
                 .format(DISPLAY_FMT);
     }
 
-    // - Data classes ------------------------─
+    // - Data classes -------------------------
 
     public static class Session {
         public String id;
@@ -264,7 +264,7 @@ public class SessionManager {
         public String toString() {
             String time = formatDisplayTime(startTime);
             long mins = endTime > 0 ? (endTime - startTime) / 60000 : 0;
-            return String.format("[%s] %s — %d Q&A, %d transcripts%s",
+            return String.format("[%s] %s -- %d Q&A, %d transcripts%s",
                     id, time, answerCount, transcriptCount,
                     mins > 0 ? " (" + mins + "m)" : "");
         }

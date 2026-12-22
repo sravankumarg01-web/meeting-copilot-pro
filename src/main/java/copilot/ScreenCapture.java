@@ -13,7 +13,7 @@ import java.util.List;
  * Supports multi-monitor setups.
  *
  * macOS note: Requires Screen Recording permission in
- * System Settings → Privacy & Security → Screen Recording.
+ * System Settings -> Privacy & Security -> Screen Recording.
  * Without it, Robot.createScreenCapture() returns a blank gray image.
  */
 public class ScreenCapture {
@@ -24,7 +24,7 @@ public class ScreenCapture {
      */
     public static String captureFullScreen() throws Exception {
         Robot robot = new Robot();
-        // Use GraphicsDevice bounds instead of Toolkit — works correctly on Retina
+        // Use GraphicsDevice bounds instead of Toolkit -- works correctly on Retina
         GraphicsDevice primaryScreen = GraphicsEnvironment.getLocalGraphicsEnvironment().getDefaultScreenDevice();
         Rectangle screenRect = primaryScreen.getDefaultConfiguration().getBounds();
         BufferedImage image = robot.createScreenCapture(screenRect);
@@ -77,7 +77,7 @@ public class ScreenCapture {
         GraphicsDevice[] devices = GraphicsEnvironment.getLocalGraphicsEnvironment().getScreenDevices();
         for (int i = 0; i < devices.length; i++) {
             Rectangle bounds = devices[i].getDefaultConfiguration().getBounds();
-            String name = "Monitor " + (i + 1) + " (" + bounds.width + "×" + bounds.height + ")";
+            String name = "Monitor " + (i + 1) + " (" + bounds.width + "x" + bounds.height + ")";
             if (i == 0) name += " [Primary]";
             monitors.add(new MonitorInfo(i, name, bounds));
         }
@@ -126,7 +126,7 @@ public class ScreenCapture {
         if (sampleCount > 0 && ((double) sameCount / sampleCount) > 0.95) {
             throw new Exception(
                     "Screen capture returned a blank image. On macOS, go to:\n"
-                    + "System Settings → Privacy & Security → Screen Recording\n"
+                    + "System Settings -> Privacy & Security -> Screen Recording\n"
                     + "and enable it for the Java/terminal app running MeetingCopilot.\n"
                     + "Then restart the app.");
         }

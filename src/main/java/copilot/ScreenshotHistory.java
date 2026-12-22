@@ -141,7 +141,7 @@ public class ScreenshotHistory {
 
     public Path getScreenshotDir() { return screenshotDir; }
 
-    // ── Data class ───────────────────────────────────────────────────
+    // -- Data class ---------------------------------------------------
 
     public static class ScreenshotEntry {
         public String filename;
@@ -157,7 +157,7 @@ public class ScreenshotHistory {
         @Override
         public String toString() {
             return "[" + getDisplayTime() + "] " + source
-                    + (analysisResult.isEmpty() ? "" : " — analyzed");
+                    + (analysisResult.isEmpty() ? "" : " -- analyzed");
         }
     }
 }

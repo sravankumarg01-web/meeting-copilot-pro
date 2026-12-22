@@ -44,7 +44,7 @@ public enum AnswerMode {
             - Each step should be clear and actionable.
             - Include what happens at each step and why.
             """),
-    GLANCE("Glance", "Ultra-compact — keywords and key points only", """
+    GLANCE("Glance", "Ultra-compact -- keywords and key points only", """
             ANSWER FORMAT: GLANCE (ULTRA-COMPACT)
             - Maximum 3-4 lines total.
             - Format: Main answer in one sentence, then 3-5 key terms/keywords separated by " | "
