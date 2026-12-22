@@ -1156,14 +1156,21 @@ public class MeetingCopilotApp extends JFrame {
 
             // -- Strip SUGGESTIONS line from display text ----------
             String displayText = text;
-            String[] textLines = text.split("\n");
-            StringBuilder cleanText = new StringBuilder();
-            for (String tl : textLines) {
-                if (!tl.trim().startsWith("SUGGESTIONS:")) {
-                    cleanText.append(tl).append("\n");
+            // Handle SUGGESTIONS: on its own line OR embedded at end of last line
+            int sugIdx = displayText.indexOf("SUGGESTIONS:");
+            if (sugIdx >= 0) {
+                displayText = displayText.substring(0, sugIdx).stripTrailing();
+            } else {
+                // Also try with newline-based stripping
+                String[] textLines = text.split("\n");
+                StringBuilder cleanText = new StringBuilder();
+                for (String tl : textLines) {
+                    if (!tl.trim().startsWith("SUGGESTIONS:")) {
+                        cleanText.append(tl).append("\n");
+                    }
                 }
+                displayText = cleanText.toString().stripTrailing();
             }
-            displayText = cleanText.toString().stripTrailing();
 
             // -- Parse and render text with rich formatting -----------
             String[] segments = displayText.split("(?=```)|(?<=```)");            boolean inCode = false;
@@ -1236,12 +1243,10 @@ public class MeetingCopilotApp extends JFrame {
      * Extract SUGGESTIONS: line from AI response.
      */
     private String extractSuggestions(String text) {
-        String[] lines = text.split("\n");
-        for (int i = lines.length - 1; i >= Math.max(0, lines.length - 5); i--) {
-            String line = lines[i].trim();
-            if (line.startsWith("SUGGESTIONS:")) {
-                return line.substring("SUGGESTIONS:".length()).trim();
-            }
+        // Try to find SUGGESTIONS: anywhere in the text (might be mid-line)
+        int idx = text.indexOf("SUGGESTIONS:");
+        if (idx >= 0) {
+            return text.substring(idx + "SUGGESTIONS:".length()).trim();
         }
         return null;
     }
