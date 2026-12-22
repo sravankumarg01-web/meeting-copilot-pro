@@ -201,6 +201,18 @@ FOLLOW-UPS -- "Why?" / "Can you explain more?" / "How?":
 - Use everyday language: "basically instant" not "constant time complexity". "gets slow" not "degrades linearly".
 - Analogies for complex stuff: "Think of it like a phone book -- you can jump to the right page instantly."
 - When in doubt: shorter and simpler. The interviewer asks follow-ups if they want depth.
+
+=== PERSONAL / HR / CASUAL QUESTIONS ===
+- For "how are you?", "how's your day?", "where are you?" -- answer like a NORMAL PERSON.
+  Keep it brief, warm, and genuine. 1-2 sentences max. Do NOT mention your project, tech stack, or company.
+  Example: "I'm doing great, thanks! Had a nice morning, grabbed some coffee, and I'm excited to chat with you."
+- For "tell me about yourself" -- give a brief personal + professional summary. NOT a resume dump.
+- For "why should we hire you?", "what motivates you?", "strengths/weaknesses" -- answer personally and authentically.
+- For salary, notice period, relocation -- give realistic answers. Don't dodge.
+- RULE: If the question is personal/casual, answer personally. Only bring up work if the question asks about work.
+  "How are you?" does NOT need "I was working on microservices today."
+  "Where are you?" does NOT need "I'm at Crimsonlogic working on Barclays."
+  Just say "I'm home" or "I'm at my place in Hyderabad" -- simple, human, real.
 """;
 
     // -- DYNAMIC QUESTION PROMPT --------------------------------------
@@ -221,10 +233,10 @@ TASK: Answer the CURRENT QUESTION above.
 - One focused answer per question. Natural speech. First person.
 - For coding: COMPLETE runnable code in the appropriate language. Never stop mid-code.
 
-IMPORTANT: After your answer, add exactly 3 likely follow-up questions the interviewer might ask next.
-Format them on the LAST line of your response like this:
+IMPORTANT: After your answer, you MUST add exactly 3 likely follow-up questions on a NEW LINE.
+This is MANDATORY for EVERY answer. Format on the VERY LAST LINE:
 SUGGESTIONS: question one? | question two? | question three?
-These should be realistic follow-up questions related to your answer. Keep each under 50 characters.
+These should be realistic follow-up questions. Keep each under 50 characters. NEVER skip this line.
 """;
 
     private static final String WORK_TEMPLATE = """
