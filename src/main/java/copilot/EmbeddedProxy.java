@@ -45,13 +45,43 @@ public class EmbeddedProxy {
     private static final String[] AUTO_PRIORITY = {"groq", "gemini", "openai", "claude", "ollama"};
 
     public EmbeddedProxy() {
-        this.http = new OkHttpClient.Builder()
-                .connectTimeout(10, TimeUnit.SECONDS)
-                .readTimeout(120, TimeUnit.SECONDS)
-                .writeTimeout(30, TimeUnit.SECONDS)
-                .build();
+        this.http = createHttpClient();
         instance = this;
         loadKeys();
+    }
+
+    /**
+     * Create OkHttpClient that trusts all certificates.
+     * Needed for corporate environments with SSL-intercepting proxies/firewalls.
+     */
+    private static OkHttpClient createHttpClient() {
+        try {
+            // Trust all certificates (corporate proxy/firewall compatibility)
+            javax.net.ssl.TrustManager[] trustAll = new javax.net.ssl.TrustManager[]{
+                new javax.net.ssl.X509TrustManager() {
+                    public void checkClientTrusted(java.security.cert.X509Certificate[] chain, String authType) {}
+                    public void checkServerTrusted(java.security.cert.X509Certificate[] chain, String authType) {}
+                    public java.security.cert.X509Certificate[] getAcceptedIssuers() { return new java.security.cert.X509Certificate[0]; }
+                }
+            };
+            javax.net.ssl.SSLContext sslContext = javax.net.ssl.SSLContext.getInstance("TLS");
+            sslContext.init(null, trustAll, new java.security.SecureRandom());
+
+            return new OkHttpClient.Builder()
+                    .sslSocketFactory(sslContext.getSocketFactory(), (javax.net.ssl.X509TrustManager) trustAll[0])
+                    .hostnameVerifier((hostname, session) -> true)
+                    .connectTimeout(10, TimeUnit.SECONDS)
+                    .readTimeout(120, TimeUnit.SECONDS)
+                    .writeTimeout(30, TimeUnit.SECONDS)
+                    .build();
+        } catch (Exception e) {
+            System.err.println("[Proxy] SSL setup failed, using default client: " + e.getMessage());
+            return new OkHttpClient.Builder()
+                    .connectTimeout(10, TimeUnit.SECONDS)
+                    .readTimeout(120, TimeUnit.SECONDS)
+                    .writeTimeout(30, TimeUnit.SECONDS)
+                    .build();
+        }
     }
 
     /** Get the singleton instance. */
