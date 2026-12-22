@@ -140,6 +140,8 @@ public class EmbeddedProxy {
                         "No AI provider available. Add API keys at http://localhost:" + PORT));
             }
         } catch (Exception e) {
+            System.err.println("[Proxy] Error in chat completion: " + e.getMessage());
+            e.printStackTrace();
             ctx.status(500).json(errorResponse("Internal error: " + e.getMessage()));
         }
     }
@@ -151,11 +153,15 @@ public class EmbeddedProxy {
         for (String provider : AUTO_PRIORITY) {
             try {
                 String result = callProvider(provider, request, messages);
-                if (result != null) return result;
-            } catch (Exception ignored) {
-                // Try next provider
+                if (result != null) {
+                    System.out.println("[Proxy] Auto: success via " + provider);
+                    return result;
+                }
+            } catch (Exception e) {
+                System.err.println("[Proxy] Auto: " + provider + " failed: " + e.getMessage());
             }
         }
+        System.err.println("[Proxy] Auto: ALL providers failed. Available keys: " + providerKeys.keySet());
         return null;
     }
 
@@ -374,6 +380,10 @@ public class EmbeddedProxy {
                             .get(0).getAsJsonObject().get("text").getAsString();
                     return buildOpenAIResponse(text, "gemini-2.0-flash");
                 }
+            } else if (resp.body() != null) {
+                String errBody = resp.body().string();
+                System.err.println("[Proxy] Gemini HTTP " + resp.code() + ": " + errBody);
+                throw new Exception("Gemini HTTP " + resp.code() + ": " + errBody.substring(0, Math.min(200, errBody.length())));
             }
         }
         return null;
@@ -438,6 +448,10 @@ public class EmbeddedProxy {
         try (Response resp = http.newCall(req).execute()) {
             if (resp.isSuccessful() && resp.body() != null) {
                 return resp.body().string();
+            } else if (resp.body() != null) {
+                String errBody = resp.body().string();
+                System.err.println("[Proxy] Groq HTTP " + resp.code() + ": " + errBody);
+                throw new Exception("Groq HTTP " + resp.code());
             }
         }
         return null;
