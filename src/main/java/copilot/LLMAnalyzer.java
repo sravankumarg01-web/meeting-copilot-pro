@@ -23,7 +23,6 @@ public class LLMAnalyzer {
         SMART("Smart (Fast + Best)"),
         FREELLM("FreeLLMAPI (Fusion -- Best)"),
         FREELLM_FAST("FreeLLMAPI (Fast)"),
-        FREELLM2("FreeLLMAPI-2 (Backup)"),
         GROQ("Groq (Ultra Fast)"),
         GOOGLE("Gemini (Google)"),
         OPENAI("ChatGPT (OpenAI)"),
@@ -44,7 +43,6 @@ public class LLMAnalyzer {
     private static final String OPENAI_MODEL = "gpt-4o-mini";
     private static final String GEMINI_URL = "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent";
     private static final String FREELLM_URL = "http://localhost:3001/v1/chat/completions";
-    private static final String FREELLM2_URL = "http://localhost:3002/v1/chat/completions"; // second instance (failover)
     private static final String FREELLM_MODEL = "fusion"; // queries 4 models, judge picks best answer
     private static final String FREELLM_FAST_MODEL = "auto"; // fast single model for quick answers
     private static final String FREELLM_VISION_MODEL = "auto"; // vision-capable model
@@ -303,7 +301,6 @@ Rules:
     private volatile String deepgramKey;
     private volatile String assemblyKey;
     private volatile String freellmKey;
-    private volatile String freellm2Key; // second FreeLLMAPI instance
     private volatile String claudeKey;   // Anthropic Claude
     private volatile String groqKey;     // Groq (ultra fast)
     private volatile boolean llmBusy = false; // prevent overlapping requests
@@ -333,7 +330,6 @@ Rules:
     public void setDeepgramKey(String key) { this.deepgramKey = key; saveKey("DEEPGRAM_API_KEY", key); }
     public void setAssemblyKey(String key) { this.assemblyKey = key; saveKey("ASSEMBLYAI_API_KEY", key); }
     public void setFreellmKey(String key) { this.freellmKey = key; saveKey("FREELLM_API_KEY", key); }
-    public void setFreellm2Key(String key) { this.freellm2Key = key; saveKey("FREELLM2_API_KEY", key); }
     public void setClaudeKey(String key) { this.claudeKey = key; saveKey("CLAUDE_API_KEY", key); }
     public void setGroqKey(String key) { this.groqKey = key; saveKey("GROQ_API_KEY", key); }
     public String getOpenaiKey() { return openaiKey; }
@@ -341,7 +337,6 @@ Rules:
     public String getDeepgramKey() { return deepgramKey; }
     public String getAssemblyKey() { return assemblyKey; }
     public String getFreellmKey() { return freellmKey; }
-    public String getFreellm2Key() { return freellm2Key; }
     public String getClaudeKey() { return claudeKey; }
     public String getGroqKey() { return groqKey; }
 
@@ -354,7 +349,6 @@ Rules:
                     else if (line.startsWith("DEEPGRAM_API_KEY=")) deepgramKey = line.substring("DEEPGRAM_API_KEY=".length()).trim();
                     else if (line.startsWith("ASSEMBLYAI_API_KEY=")) assemblyKey = line.substring("ASSEMBLYAI_API_KEY=".length()).trim();
                     else if (line.startsWith("FREELLM_API_KEY=")) freellmKey = line.substring("FREELLM_API_KEY=".length()).trim();
-                    else if (line.startsWith("FREELLM2_API_KEY=")) freellm2Key = line.substring("FREELLM2_API_KEY=".length()).trim();
                     else if (line.startsWith("CLAUDE_API_KEY=")) claudeKey = line.substring("CLAUDE_API_KEY=".length()).trim();
                     else if (line.startsWith("GROQ_API_KEY=")) groqKey = line.substring("GROQ_API_KEY=".length()).trim();
                 }
@@ -368,7 +362,6 @@ Rules:
         if (freellmKey == null) freellmKey = System.getenv("FREELLM_API_KEY");
         if (claudeKey == null) claudeKey = System.getenv("CLAUDE_API_KEY");
         if (groqKey == null) groqKey = System.getenv("GROQ_API_KEY");
-        if (freellm2Key == null) freellm2Key = System.getenv("FREELLM2_API_KEY");
     }
 
     private void saveKey(String name, String value) {
@@ -534,11 +527,6 @@ Rules:
                 if (groqKey != null && !groqKey.isEmpty())
                     new Thread(() -> callGroq(transcript, isQuestion), "LLM-Groq").start();
                 else { responseCallback.accept("Groq", "[No API key. Click ]"); llmBusy = false; }
-            }
-            case FREELLM2 -> {
-                if (freellm2Key != null && !freellm2Key.isEmpty())
-                    new Thread(() -> { try { callFreeLLMWithUrl(FREELLM2_URL, freellm2Key, transcript, isQuestion, false); } catch (Exception ignored) {} finally { llmBusy = false; } }, "LLM-FreeLLM2").start();
-                else { responseCallback.accept("FreeLLM-2", "[No key. Click ]"); llmBusy = false; }
             }
             case ALL -> {
                 // BUG-001 fix: each provider runs independently, no llmBusy gating
@@ -1059,25 +1047,15 @@ Rules:
     }
 
     private void callFreeLLMInternal(String transcript, boolean isQuestion, boolean useFusion) {
-        // Try primary (port 3001), failover to secondary (port 3002)
+        // Call built-in proxy on port 3001
         try {
             callFreeLLMWithUrl(FREELLM_URL, freellmKey, transcript, isQuestion, useFusion);
         } catch (Exception e1) {
-            // Primary failed -- try secondary if configured
-            if (freellm2Key != null && !freellm2Key.isEmpty()) {
-                try {
-                    callFreeLLMWithUrl(FREELLM2_URL, freellm2Key, transcript, isQuestion, useFusion);
-                } catch (Exception e2) {
-                    String label = useFusion ? "FreeLLM" : "FreeLLM-Fast";
-                    responseCallback.accept(label, "[Both instances failed: " + e1.getMessage() + "]");
-                }
+            String label = useFusion ? "FreeLLM" : "FreeLLM-Fast";
+            if (e1 instanceof java.net.ConnectException) {
+                responseCallback.accept(label, "[Proxy not running. Restart the app.]");
             } else {
-                String label = useFusion ? "FreeLLM" : "FreeLLM-Fast";
-                if (e1 instanceof java.net.ConnectException) {
-                    responseCallback.accept(label, "[Not running. Start FreeLLMAPI first]");
-                } else {
-                    responseCallback.accept(label, "[Error: " + e1.getMessage() + "]");
-                }
+                responseCallback.accept(label, "[Error: " + e1.getMessage() + "]");
             }
         }
     }

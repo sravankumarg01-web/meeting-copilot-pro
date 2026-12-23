@@ -803,7 +803,6 @@ public class MeetingCopilotApp extends JFrame {
 
             // Auto-set FreeLLM key so auto/fusion modes just work
             analyzer.setFreellmKey("embedded-proxy-key");
-            analyzer.setFreellm2Key("");
 
             // Sync all provider keys to the built-in proxy (direct + HTTP fallback)
             EmbeddedProxy proxyInstance = EmbeddedProxy.getInstance();
