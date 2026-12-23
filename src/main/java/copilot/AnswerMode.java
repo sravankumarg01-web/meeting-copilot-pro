@@ -101,6 +101,23 @@ public enum AnswerMode {
             - Reference exact file names and line-level details where possible.
             - Prioritize findings: Critical > Major > Minor > Nitpick.
             - Professional code review tone.
+            """),
+    CONCISE("Concise Pro", "Short structured answer: key point + 3 bullets + action", """
+            ANSWER FORMAT: CONCISE PRO
+            - Structure EVERY answer exactly like this:
+              Line 1: One sentence -- the key point / direct answer (spoken naturally)
+              Line 2: (blank)
+              Line 3: - First specific point or detail
+              Line 4: - Second specific point or detail
+              Line 5: - Third specific point or detail
+              Line 6: (blank)
+              Line 7: One closing sentence -- action item or key takeaway
+            - Total answer: 5-7 lines MAX. No more. Ever.
+            - Bullet points MUST be specific and actionable, not vague.
+            - For personal questions (how are you, where are you): just the opening line, no bullets needed. 2 sentences max.
+            - For technical questions: opening line states the concept, bullets give specifics, closing gives real-world application.
+            - For behavioral questions: opening line sets the scene, bullets tell what happened, closing states the result.
+            - Speak naturally -- contractions, casual language, first person.
             """);
 
     public final String label;
