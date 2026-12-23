@@ -2,47 +2,63 @@ package copilot;
 
 /**
  * Answer modes for AI responses.
+ * Simplified: Auto handles most cases. Other modes for specific needs.
  */
 public enum AnswerMode {
-    AUTO("Auto", "Natural spoken answer, AI picks the best format", ""),
+    AUTO("Auto", "Smart mode -- detects question type and picks best format automatically", """
+            ANSWER FORMAT: AUTO (SMART)
+            Detect the question type and respond accordingly:
+
+            PERSONAL/HR (how are you, where are you, tell me about yourself, strengths, weaknesses, salary):
+            -> 1-3 sentences. Warm, natural, personal. No work details unless asked.
+
+            TECHNICAL CONCEPT (what is X, difference between X and Y, explain X):
+            -> Opening line (key point) + 3 bullet points + closing line from your experience. 5-7 lines max.
+
+            BEHAVIORAL (tell me about a time, challenges, teamwork, conflict):
+            -> Brief scene-setting + what you did + result. 6-8 sentences. STAR method naturally woven in.
+
+            CODING (write code, implement, algorithm, data structure):
+            -> Complete runnable code with comments. Any length needed.
+
+            SYSTEM DESIGN (design a system, architecture, scale):
+            -> Requirements + components + data flow + trade-offs. 8-12 sentences.
+
+            FOLLOW-UP (why, explain more, can you elaborate):
+            -> 2-4 sentences continuing from your previous answer.
+
+            ALWAYS: First person. Natural speech. Contractions. No "you" unless interviewer said "you".
+            """),
     CONCISE("Concise", "Short structured: key point + 3 bullets + action", """
             ANSWER FORMAT: CONCISE
-            - Structure EVERY answer exactly like this:
-              Line 1: One sentence -- the key point / direct answer (spoken naturally, first person)
-              Line 2: (blank)
-              Line 3: - First specific point or detail
-              Line 4: - Second specific point or detail
-              Line 5: - Third specific point or detail
-              Line 6: (blank)
-              Line 7: One closing sentence -- action item or key takeaway from YOUR experience
-            - Total answer: 5-7 lines MAX. No more. Ever.
-            - ALWAYS speak as "I" (first person). You ARE the candidate.
-            - NEVER say "you" unless the interviewer's question contains "you" or "your".
-            - For personal questions: just the opening line, no bullets. 1-2 sentences max.
-            - Speak naturally -- contractions, casual language, like a real conversation.
+            - Line 1: One sentence -- the key point (spoken naturally, first person)
+            - 3 bullet points -- specific details from your experience
+            - Closing sentence -- action item or takeaway
+            - Total: 5-7 lines MAX. Personal questions: 1-2 sentences only.
+            - ALWAYS first person. No "you" unless interviewer said it.
             """),
     DETAILED("Detailed", "Thorough explanation with examples", """
             ANSWER FORMAT: DETAILED
-            - Give a thorough explanation (8-15 sentences).
+            - Comprehensive explanation (8-15 sentences).
             - Include examples, comparisons, and practical context from your experience.
             - Cover edge cases and trade-offs.
-            - First person. Natural speech.
+            - First person, natural speech.
             """),
     CODING("Coding", "Complete runnable code solution", """
             ANSWER FORMAT: CODING
-            - Provide COMPLETE, RUNNABLE code. Never stop mid-code.
-            - Include all imports, class declaration, and main method.
-            - Use Java 17 unless another language is specified.
-            - Add brief comments for complex logic.
-            - Include time and space complexity at the end.
+            - Complete, runnable code. Never stop mid-code.
+            - Include imports, class declaration, main method.
+            - Java 17 unless another language specified.
+            - Brief comments for complex logic.
+            - Time and space complexity at the end.
             """),
-    WORK("Work Mode", "Professional assistant for internal work", """
+    WORK("Work Assistant", "Professional mode for internal work and manager updates", """
             ANSWER FORMAT: WORK ASSISTANT
-            - You are a professional technical assistant helping a software engineer.
-            - Use loaded documents and code files as your primary knowledge base.
-            - Give clear, professional answers suitable for sharing with managers.
-            - Reference specific files, classes, methods from loaded documents.
-            - Write in professional tone, not interview tone.
+            - Professional technical assistant mode.
+            - Use loaded documents and code as primary knowledge base.
+            - Reference specific files, classes, methods, config.
+            - Write professionally -- suitable for JIRA, Confluence, Slack.
+            - Structure: What/Why/Impact/Next Steps for summaries.
             """);
 
     public final String label;
