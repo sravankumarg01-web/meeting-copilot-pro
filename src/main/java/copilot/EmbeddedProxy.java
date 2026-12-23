@@ -155,19 +155,29 @@ public class EmbeddedProxy {
                 return;
             }
 
-            String response;
-            if ("fusion".equalsIgnoreCase(model)) {
-                response = handleFusion(request, messages);
-            } else {
-                // "auto" or specific provider
-                response = handleAuto(request, messages);
+            // Retry up to 3 times with backoff for rate-limited providers
+            String response = null;
+            int maxRetries = 3;
+            for (int attempt = 1; attempt <= maxRetries; attempt++) {
+                if ("fusion".equalsIgnoreCase(model)) {
+                    response = handleFusion(request, messages);
+                } else {
+                    response = handleAuto(request, messages);
+                }
+
+                if (response != null) break;
+
+                if (attempt < maxRetries) {
+                    System.out.println("[Proxy] All providers failed, retrying in " + (attempt * 3) + "s (attempt " + attempt + "/" + maxRetries + ")");
+                    Thread.sleep(attempt * 3000L); // 3s, 6s backoff
+                }
             }
 
             if (response != null) {
                 ctx.contentType("application/json").result(response);
             } else {
                 ctx.status(503).json(errorResponse(
-                        "No AI provider available. Add API keys at http://localhost:" + PORT));
+                        "All AI providers are rate-limited or unavailable. Try again in a few seconds."));
             }
         } catch (Exception e) {
             System.err.println("[Proxy] Error in chat completion: " + e.getMessage());

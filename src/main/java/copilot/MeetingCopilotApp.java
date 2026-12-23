@@ -139,6 +139,18 @@ public class MeetingCopilotApp extends JFrame {
             analyzer.setFreellmKey("embedded-proxy-key");
         }
 
+        // Sync any saved provider keys to the proxy on startup
+        new Thread(() -> {
+            try { Thread.sleep(3000); } catch (InterruptedException ignored) {} // wait for proxy to start
+            EmbeddedProxy proxyInstance = EmbeddedProxy.getInstance();
+            if (proxyInstance != null) {
+                if (!safeKey(analyzer.getGoogleKey()).isEmpty()) proxyInstance.setProviderKey("gemini", analyzer.getGoogleKey());
+                if (!safeKey(analyzer.getOpenaiKey()).isEmpty()) proxyInstance.setProviderKey("openai", analyzer.getOpenaiKey());
+                if (!safeKey(analyzer.getClaudeKey()).isEmpty()) proxyInstance.setProviderKey("claude", analyzer.getClaudeKey());
+                System.out.println("[Keys] Startup sync to proxy complete");
+            }
+        }, "StartupKeySync").start();
+
         // Load saved settings
         String savedTheme = settingsManager.get("appearance.theme");
         try { ThemeManager.setTheme(ThemeManager.Theme.valueOf(savedTheme.toUpperCase())); } catch (Exception ignored) {}
@@ -793,13 +805,43 @@ public class MeetingCopilotApp extends JFrame {
             analyzer.setFreellmKey("embedded-proxy-key");
             analyzer.setFreellm2Key("");
 
-            // Sync all provider keys to the built-in proxy
-            if (proxy != null) {
-                proxy.setProviderKey("gemini", gField.getText().trim());
-                proxy.setProviderKey("openai", oField.getText().trim());
-                proxy.setProviderKey("claude", cField.getText().trim());
-                proxy.setProviderKey("groq", groqField.getText().trim());
+            // Sync all provider keys to the built-in proxy (direct + HTTP fallback)
+            EmbeddedProxy proxyInstance = EmbeddedProxy.getInstance();
+            String pGemini = gField.getText().trim();
+            String pOpenai = oField.getText().trim();
+            String pClaude = cField.getText().trim();
+            String pGroq = groqField.getText().trim();
+
+            if (proxyInstance != null) {
+                proxyInstance.setProviderKey("gemini", pGemini);
+                proxyInstance.setProviderKey("openai", pOpenai);
+                proxyInstance.setProviderKey("claude", pClaude);
+                proxyInstance.setProviderKey("groq", pGroq);
+                System.out.println("[Keys] Synced to proxy: gemini=" + !pGemini.isEmpty()
+                        + " openai=" + !pOpenai.isEmpty()
+                        + " claude=" + !pClaude.isEmpty()
+                        + " groq=" + !pGroq.isEmpty());
             }
+
+            // Also push via HTTP as backup (in case direct reference failed)
+            new Thread(() -> {
+                try {
+                    com.google.gson.JsonObject keysJson = new com.google.gson.JsonObject();
+                    keysJson.addProperty("gemini", pGemini);
+                    keysJson.addProperty("openai", pOpenai);
+                    keysJson.addProperty("claude", pClaude);
+                    keysJson.addProperty("groq", pGroq);
+                    okhttp3.Request req = new okhttp3.Request.Builder()
+                            .url("http://localhost:3001/api/keys")
+                            .post(okhttp3.RequestBody.create(keysJson.toString(),
+                                    okhttp3.MediaType.parse("application/json")))
+                            .build();
+                    new okhttp3.OkHttpClient().newCall(req).execute().close();
+                    System.out.println("[Keys] HTTP sync to proxy OK");
+                } catch (Exception e) {
+                    System.err.println("[Keys] HTTP sync failed: " + e.getMessage());
+                }
+            }, "KeySync").start();
 
             updateKeyStatus();
             appendAnalysis("System", "Keys saved.", GREEN);
