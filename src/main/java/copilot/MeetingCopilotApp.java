@@ -1303,7 +1303,7 @@ public class MeetingCopilotApp extends JFrame {
 
         SwingUtilities.invokeLater(() -> {
             // Remove old suggestion panel if exists
-            if (suggestionPanel != null) {
+            if (suggestionPanel != null && suggestionPanel.getParent() != null) {
                 suggestionPanel.getParent().remove(suggestionPanel);
             }
 
@@ -1342,14 +1342,13 @@ public class MeetingCopilotApp extends JFrame {
                 btn.setMargin(new Insets(3, 8, 3, 8));
                 btn.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
                 btn.addActionListener(e -> {
-                    // Send this suggestion as a question to the AI
                     appendAnalysis("You", q, BLUE);
                     analyzer.analyzeNow(q);
-                    // Remove suggestion buttons after clicking
                     if (suggestionPanel != null && suggestionPanel.getParent() != null) {
-                        suggestionPanel.getParent().remove(suggestionPanel);
-                        suggestionPanel.getParent().revalidate();
-                        suggestionPanel.getParent().repaint();
+                        Container parent = suggestionPanel.getParent();
+                        parent.remove(suggestionPanel);
+                        parent.revalidate();
+                        parent.repaint();
                     }
                 });
                 suggestionPanel.add(btn);

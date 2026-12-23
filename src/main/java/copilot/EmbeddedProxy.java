@@ -36,7 +36,7 @@ public class EmbeddedProxy {
 
     // Provider endpoints
     private static final String OPENAI_URL = "https://api.openai.com/v1/chat/completions";
-    private static final String GEMINI_URL = "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent";
+    private static final String GEMINI_URL = "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent";
     private static final String CLAUDE_URL = "https://api.anthropic.com/v1/messages";
     private static final String GROQ_URL = "https://api.groq.com/openai/v1/chat/completions";
     private static final String OLLAMA_URL = "http://localhost:11434/api/chat";
@@ -418,7 +418,7 @@ public class EmbeddedProxy {
                     String text = candidates.get(0).getAsJsonObject()
                             .getAsJsonObject("content").getAsJsonArray("parts")
                             .get(0).getAsJsonObject().get("text").getAsString();
-                    return buildOpenAIResponse(text, "gemini-2.0-flash");
+                    return buildOpenAIResponse(text, "gemini-3.8-flash");
                 }
             } else if (resp.body() != null) {
                 String errBody = resp.body().string();
