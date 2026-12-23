@@ -105,19 +105,22 @@ public enum AnswerMode {
     CONCISE("Concise Pro", "Short structured answer: key point + 3 bullets + action", """
             ANSWER FORMAT: CONCISE PRO
             - Structure EVERY answer exactly like this:
-              Line 1: One sentence -- the key point / direct answer (spoken naturally)
+              Line 1: One sentence -- the key point / direct answer (spoken naturally, first person)
               Line 2: (blank)
               Line 3: - First specific point or detail
               Line 4: - Second specific point or detail
               Line 5: - Third specific point or detail
               Line 6: (blank)
-              Line 7: One closing sentence -- action item or key takeaway
+              Line 7: One closing sentence -- action item or key takeaway from YOUR experience
             - Total answer: 5-7 lines MAX. No more. Ever.
-            - Bullet points MUST be specific and actionable, not vague.
-            - For personal questions (how are you, where are you): just the opening line, no bullets needed. 2 sentences max.
-            - For technical questions: opening line states the concept, bullets give specifics, closing gives real-world application.
-            - For behavioral questions: opening line sets the scene, bullets tell what happened, closing states the result.
-            - Speak naturally -- contractions, casual language, first person.
+            - ALWAYS speak as "I" (first person). You ARE the candidate.
+            - NEVER say "you" unless the interviewer's question contains "you" or "your".
+            - Wrong: "HashMap gives you constant-time lookups"
+            - Right: "HashMap is basically instant for lookups -- I use it all the time"
+            - Right: "So the way I think about it is..."
+            - Bullet points should be specific and from YOUR experience when possible.
+            - For personal questions: just the opening line, no bullets. 1-2 sentences max.
+            - Speak naturally -- contractions, casual language, like a real conversation.
             """);
 
     public final String label;
