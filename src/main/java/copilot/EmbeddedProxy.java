@@ -41,8 +41,8 @@ public class EmbeddedProxy {
     private static final String GROQ_URL = "https://api.groq.com/openai/v1/chat/completions";
     private static final String OLLAMA_URL = "http://localhost:11434/api/chat";
 
-    // Provider priority for "auto" mode (fastest + cheapest first)
-    private static final String[] AUTO_PRIORITY = {"groq", "gemini", "openai", "claude", "ollama"};
+    // Provider priority: FreeLLMAPI remote first (free tokens), then local keys
+    private static final String[] AUTO_PRIORITY = {"freellmapi", "groq", "gemini", "openai", "claude", "ollama"};
 
     public EmbeddedProxy() {
         this.http = createHttpClient();
@@ -319,6 +319,7 @@ public class EmbeddedProxy {
 
     private String callProvider(String provider, JsonObject request, JsonArray messages) throws Exception {
         return switch (provider.toLowerCase()) {
+            case "freellmapi" -> callFreeLLMAPIRemote(request, messages);
             case "openai" -> callOpenAI(request, messages);
             case "gemini" -> callGemini(request, messages);
             case "claude" -> callClaude(request, messages);
@@ -330,13 +331,51 @@ public class EmbeddedProxy {
 
     private boolean isProviderAvailable(String provider) {
         return switch (provider.toLowerCase()) {
+            case "freellmapi" -> providerKeys.containsKey("freellmapi") && !providerKeys.get("freellmapi").isEmpty();
             case "openai" -> providerKeys.containsKey("openai");
             case "gemini" -> providerKeys.containsKey("gemini");
             case "claude" -> providerKeys.containsKey("claude");
             case "groq" -> providerKeys.containsKey("groq");
-            case "ollama" -> true; // local, always "available"
+            case "ollama" -> true;
             default -> false;
         };
+    }
+
+    /**
+     * Call the REAL FreeLLMAPI remote server (their hosted infrastructure).
+     * Uses the user's FreeLLMAPI key to access their free model pool.
+     * This is the primary route -- local keys are fallback.
+     */
+    private String callFreeLLMAPIRemote(JsonObject request, JsonArray messages) throws Exception {
+        String key = providerKeys.get("freellmapi");
+        if (key == null || key.isEmpty()) return null;
+
+        // The real FreeLLMAPI server URL (user enters their own FreeLLMAPI key)
+        String freellmUrl = providerKeys.getOrDefault("freellmapi_url", "http://localhost:3001");
+        // If the key looks like a real API key (not our embedded key), try the hosted FreeLLMAPI
+        if (key.equals("embedded-proxy-key")) return null; // skip, it's our own proxy
+
+        String url = freellmUrl + "/v1/chat/completions";
+        JsonObject body = new JsonObject();
+        body.addProperty("model", "auto");
+        body.add("messages", messages);
+        body.addProperty("max_tokens", getMaxTokens(request));
+        body.addProperty("temperature", getTemperature(request));
+
+        Request req = new Request.Builder().url(url)
+                .addHeader("Authorization", "Bearer " + key)
+                .post(RequestBody.create(body.toString(), MediaType.parse("application/json")))
+                .build();
+        try (Response resp = http.newCall(req).execute()) {
+            if (resp.isSuccessful() && resp.body() != null) {
+                return resp.body().string();
+            } else if (resp.body() != null) {
+                String errBody = resp.body().string();
+                System.err.println("[Proxy] FreeLLMAPI remote HTTP " + resp.code() + ": " + errBody.substring(0, Math.min(200, errBody.length())));
+                throw new Exception("FreeLLMAPI remote HTTP " + resp.code());
+            }
+        }
+        return null;
     }
 
     private String callOpenAI(JsonObject request, JsonArray messages) throws Exception {

@@ -762,7 +762,13 @@ public class MeetingCopilotApp extends JFrame {
 
         // AI provider keys -- shared between direct calls and built-in proxy
         EmbeddedProxy proxy = EmbeddedProxy.getInstance();
-        panel.add(new JLabel("Google Gemini key (AI):"));
+
+        panel.add(new JLabel("FreeLLMAPI key (remote):"));
+        String freellmRemoteKey = proxy != null ? safeKey(proxy.getProviderKey("freellmapi")) : "";
+        JTextField freellmField = new JTextField(freellmRemoteKey, 25);
+        panel.add(freellmField);
+
+        panel.add(new JLabel("Google Gemini key (AI):")); 
         String geminiKey = safeKey(analyzer.getGoogleKey());
         if (geminiKey.isEmpty() && proxy != null) geminiKey = safeKey(proxy.getProviderKey("gemini"));
         JTextField gField = new JTextField(geminiKey, 25);
@@ -806,12 +812,14 @@ public class MeetingCopilotApp extends JFrame {
 
             // Sync all provider keys to the built-in proxy (direct + HTTP fallback)
             EmbeddedProxy proxyInstance = EmbeddedProxy.getInstance();
+            String pFreellm = freellmField.getText().trim();
             String pGemini = gField.getText().trim();
             String pOpenai = oField.getText().trim();
             String pClaude = cField.getText().trim();
             String pGroq = groqField.getText().trim();
 
             if (proxyInstance != null) {
+                proxyInstance.setProviderKey("freellmapi", pFreellm);
                 proxyInstance.setProviderKey("gemini", pGemini);
                 proxyInstance.setProviderKey("openai", pOpenai);
                 proxyInstance.setProviderKey("claude", pClaude);
@@ -826,6 +834,7 @@ public class MeetingCopilotApp extends JFrame {
             new Thread(() -> {
                 try {
                     com.google.gson.JsonObject keysJson = new com.google.gson.JsonObject();
+                    keysJson.addProperty("freellmapi", pFreellm);
                     keysJson.addProperty("gemini", pGemini);
                     keysJson.addProperty("openai", pOpenai);
                     keysJson.addProperty("claude", pClaude);
