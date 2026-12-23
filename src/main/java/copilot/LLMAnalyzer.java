@@ -285,9 +285,7 @@ Rules:
 
     /** Whether the current answer mode is a work mode (not interview). */
     public boolean isWorkMode() {
-        return answerMode == AnswerMode.WORK
-                || answerMode == AnswerMode.WORK_SUMMARY
-                || answerMode == AnswerMode.CODE_REVIEW;
+        return answerMode == AnswerMode.WORK;
     }
 
     /** Returns the appropriate system prompt for the current mode. */
