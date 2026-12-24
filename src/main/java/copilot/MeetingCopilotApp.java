@@ -2070,23 +2070,60 @@ public class MeetingCopilotApp extends JFrame {
     public static void main(String[] args) {
         try { UIManager.setLookAndFeel(new FlatDarkLaf()); } catch (Exception ignored) {}
 
-        // Start built-in AI proxy (replaces Node.js FreeLLMAPI)
-        EmbeddedProxy proxy = new EmbeddedProxy();
-        new Thread(() -> {
-            try { proxy.start(); } catch (Exception e) {
-                System.err.println("[Proxy] Failed to start: " + e.getMessage());
-            }
-        }, "EmbeddedProxy").start();
+        // Try to start FreeLLMAPI binary first (if bundled), otherwise use built-in Java proxy
+        Process freellmProcess = null;
+        boolean freellmStarted = false;
 
-        // Give proxy a moment to bind
-        try { Thread.sleep(1000); } catch (InterruptedException ignored) {}
+        // Check if FreeLLMAPI binary exists alongside the app
+        String[] freellmPaths = {
+            "freellmapi-server.exe", "freellmapi-server",
+            "./freellmapi-server.exe", "./freellmapi-server",
+            "../freellmapi-server.exe", "../freellmapi-server"
+        };
+        for (String path : freellmPaths) {
+            java.io.File f = new java.io.File(path);
+            if (f.exists() && f.canExecute()) {
+                try {
+                    System.out.println("[Startup] Found FreeLLMAPI binary: " + f.getAbsolutePath());
+                    ProcessBuilder pb = new ProcessBuilder(f.getAbsolutePath());
+                    pb.inheritIO();
+                    pb.environment().put("PORT", "3001");
+                    freellmProcess = pb.start();
+                    freellmStarted = true;
+                    System.out.println("[Startup] FreeLLMAPI server starting on port 3001...");
+                    Thread.sleep(3000); // wait for it to start
+                    break;
+                } catch (Exception e) {
+                    System.err.println("[Startup] FreeLLMAPI binary failed: " + e.getMessage());
+                }
+            }
+        }
+
+        // If no FreeLLMAPI binary, start built-in Java proxy as fallback
+        if (!freellmStarted) {
+            System.out.println("[Startup] No FreeLLMAPI binary found, using built-in Java proxy");
+            EmbeddedProxy proxy = new EmbeddedProxy();
+            new Thread(() -> {
+                try { proxy.start(); } catch (Exception e) {
+                    System.err.println("[Proxy] Failed to start: " + e.getMessage());
+                }
+            }, "EmbeddedProxy").start();
+            try { Thread.sleep(1000); } catch (InterruptedException ignored) {}
+            Runtime.getRuntime().addShutdownHook(new Thread(proxy::stop, "ProxyShutdown"));
+        }
+
+        // Shutdown FreeLLMAPI binary on exit
+        final Process fp = freellmProcess;
+        if (fp != null) {
+            Runtime.getRuntime().addShutdownHook(new Thread(() -> {
+                fp.destroy();
+                System.out.println("[Shutdown] FreeLLMAPI server stopped");
+            }, "FreeLLMShutdown"));
+        }
 
         SwingUtilities.invokeLater(() -> {
             MeetingCopilotApp app = new MeetingCopilotApp();
             app.setVisible(true);
         });
-
-        // Shutdown proxy on exit
-        Runtime.getRuntime().addShutdownHook(new Thread(proxy::stop, "ProxyShutdown"));
     }
 }
