@@ -406,13 +406,11 @@ public class MeetingCopilotApp extends JFrame {
     }
 
     private JPanel buildCenterPanel() {
-        // Use BoxLayout vertical -- transcript small (25%), answer large (75%)
-        JPanel center = new JPanel();
-        center.setLayout(new BoxLayout(center, BoxLayout.Y_AXIS));
+        JPanel center = new JPanel(new BorderLayout());
         center.setOpaque(false);
         center.setBorder(BorderFactory.createEmptyBorder(5, 12, 5, 12));
 
-        // Transcript card
+        // Transcript card (small -- just shows last few questions)
         JPanel tPanel = new JPanel(new BorderLayout()) {
             @Override protected void paintComponent(Graphics g) {
                 Graphics2D g2 = (Graphics2D) g.create();
@@ -436,20 +434,14 @@ public class MeetingCopilotApp extends JFrame {
         tScroll.getViewport().setOpaque(false);
         tScroll.setBorder(null);
         tPanel.add(tScroll, BorderLayout.CENTER);
-        tPanel.setPreferredSize(new Dimension(Short.MAX_VALUE, 120));
-        tPanel.setMaximumSize(new Dimension(Short.MAX_VALUE, 150));
-        tPanel.setAlignmentX(Component.LEFT_ALIGNMENT);
-        center.add(tPanel);
-        center.add(Box.createVerticalStrut(5));
 
-        // Answer card
+        // Answer card (large -- main content area)
         JPanel aPanel = new JPanel(new BorderLayout()) {
             @Override protected void paintComponent(Graphics g) {
                 Graphics2D g2 = (Graphics2D) g.create();
                 g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
                 g2.setColor(new Color(30, 30, 55, 240));
                 g2.fillRoundRect(0, 0, getWidth(), getHeight(), 12, 12);
-                // Purple accent border
                 g2.setColor(new Color(PURPLE.getRed(), PURPLE.getGreen(), PURPLE.getBlue(), 60));
                 g2.drawRoundRect(0, 0, getWidth() - 1, getHeight() - 1, 12, 12);
                 g2.dispose();
@@ -467,10 +459,16 @@ public class MeetingCopilotApp extends JFrame {
         aScroll.getViewport().setOpaque(false);
         aScroll.setBorder(null);
         aPanel.add(aScroll, BorderLayout.CENTER);
-        aPanel.setPreferredSize(new Dimension(Short.MAX_VALUE, 400));
-        aPanel.setMaximumSize(new Dimension(Short.MAX_VALUE, Short.MAX_VALUE));
-        aPanel.setAlignmentX(Component.LEFT_ALIGNMENT);
-        center.add(aPanel);
+
+        // Split pane: transcript 20%, answer 80%
+        JSplitPane split = new JSplitPane(JSplitPane.VERTICAL_SPLIT, tPanel, aPanel);
+        split.setOpaque(false);
+        split.setBorder(null);
+        split.setDividerSize(4);
+        split.setResizeWeight(0.2); // 20% to transcript, 80% to answer
+        split.setDividerLocation(100); // initial: 100px for transcript
+        split.setContinuousLayout(true);
+        center.add(split, BorderLayout.CENTER);
 
         return center;
     }
