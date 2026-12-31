@@ -788,21 +788,40 @@ Rules:
                     + (recentConvo.isEmpty() ? "" : "\nRecent conversation:\n" + recentConvo);
 
             // Try providers in order: current provider -> Gemini -> OpenAI -> Claude -> FreeLLM
+            // Also check EmbeddedProxy for keys (user may have set them there via web UI or startup sync)
             boolean sent = false;
+            EmbeddedProxy proxy = EmbeddedProxy.getInstance();
+
+            String gKey = (googleKey != null && !googleKey.isEmpty()) ? googleKey
+                    : (proxy != null ? proxy.getProviderKey("gemini") : "");
+            String oKey = (openaiKey != null && !openaiKey.isEmpty()) ? openaiKey
+                    : (proxy != null ? proxy.getProviderKey("openai") : "");
+            String cKey = (claudeKey != null && !claudeKey.isEmpty()) ? claudeKey
+                    : (proxy != null ? proxy.getProviderKey("claude") : "");
 
             // 1. Try Gemini (native vision support, free)
-            if (!sent && googleKey != null && !googleKey.isEmpty()) {
+            if (!sent && gKey != null && !gKey.isEmpty()) {
+                // Temporarily set key so the vision method can use it
+                String origGoogle = googleKey;
+                googleKey = gKey;
                 sent = analyzeScreenWithGemini(base64Image, textPrompt);
+                googleKey = origGoogle;
             }
 
             // 2. Try OpenAI (GPT-4o supports vision)
-            if (!sent && openaiKey != null && !openaiKey.isEmpty()) {
+            if (!sent && oKey != null && !oKey.isEmpty()) {
+                String origOpenai = openaiKey;
+                openaiKey = oKey;
                 sent = analyzeScreenWithOpenAI(base64Image, textPrompt);
+                openaiKey = origOpenai;
             }
 
             // 3. Try Claude (supports vision)
-            if (!sent && claudeKey != null && !claudeKey.isEmpty()) {
+            if (!sent && cKey != null && !cKey.isEmpty()) {
+                String origClaude = claudeKey;
+                claudeKey = cKey;
                 sent = analyzeScreenWithClaude(base64Image, textPrompt);
+                claudeKey = origClaude;
             }
 
             // 4. Try FreeLLMAPI
