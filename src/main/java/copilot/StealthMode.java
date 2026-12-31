@@ -53,18 +53,27 @@ public class StealthMode {
      */
     public static void installGlobalWindowStealth() {
         if (!IS_WINDOWS) return;
+
+        // Force all popup menus and tooltips to use heavyweight windows
+        // so we can apply WDA_EXCLUDEFROMCAPTURE to them
+        javax.swing.JPopupMenu.setDefaultLightWeightPopupEnabled(false);
+        javax.swing.ToolTipManager.sharedInstance().setLightWeightPopupEnabled(false);
+
+        // Catch all window events: dialogs, popups, combo dropdowns, etc.
         Toolkit.getDefaultToolkit().addAWTEventListener(event -> {
             if (!stealthActive) return;
-            if (event.getID() == WindowEvent.WINDOW_OPENED) {
+            int id = event.getID();
+            if (id == WindowEvent.WINDOW_OPENED || id == WindowEvent.WINDOW_ACTIVATED
+                    || id == WindowEvent.WINDOW_GAINED_FOCUS) {
                 Window w = ((WindowEvent) event).getWindow();
-                // Small delay to ensure HWND is ready
                 new Thread(() -> {
-                    try { Thread.sleep(100); } catch (InterruptedException ignored) {}
+                    try { Thread.sleep(30); } catch (InterruptedException ignored) {}
                     java.awt.EventQueue.invokeLater(() -> applyToWindow(w));
                 }, "StealthApply").start();
             }
         }, AWTEvent.WINDOW_EVENT_MASK);
-        System.out.println("[Stealth] Global window stealth listener installed");
+
+        System.out.println("[Stealth] Global window stealth listener installed (heavyweight popups forced)");
     }
 
     /**
