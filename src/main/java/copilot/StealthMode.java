@@ -23,6 +23,7 @@ public class StealthMode {
     private static final boolean IS_WINDOWS = System.getProperty("os.name", "").toLowerCase().contains("win");
     private static boolean stealthActive = false;
     private static long cachedHwnd = 0;
+    private static final java.util.Set<Long> stealthAppliedWindows = java.util.concurrent.ConcurrentHashMap.newKeySet();
 
     /**
      * Apply screen-share invisibility to any Window (not just the main JFrame).
@@ -34,16 +35,14 @@ public class StealthMode {
             long hwnd = 0;
             try { hwnd = com.sun.jna.Native.getComponentID(window); } catch (Throwable ignored) {}
 
-            if (hwnd != 0) {
+            if (hwnd != 0 && !stealthAppliedWindows.contains(hwnd)) {
                 boolean ok = getUser32().SetWindowDisplayAffinity(hwnd, 0x11); // WDA_EXCLUDEFROMCAPTURE
                 if (!ok) {
                     getUser32().SetWindowDisplayAffinity(hwnd, 0x01); // WDA_MONITOR fallback
                 }
-                System.out.println("[Stealth] Applied capture exclusion to overlay window");
+                stealthAppliedWindows.add(hwnd);
             }
-        } catch (Throwable e) {
-            System.err.println("[Stealth] Failed to apply to overlay: " + e.getMessage());
-        }
+        } catch (Throwable ignored) {}
     }
 
     /**
@@ -76,6 +75,8 @@ public class StealthMode {
         System.out.println("[Stealth] Global window stealth listener installed (heavyweight popups forced)");
     }
 
+    private static javax.swing.Timer stealthPollingTimer;
+
     /**
      * Enable full stealth -- all features.
      */
@@ -87,6 +88,20 @@ public class StealthMode {
             cachedHwnd = findWindowHandle(frame);
             enableScreenShareInvisibility(frame);
             hideFromTaskbar(frame);
+
+            // Start a polling timer that continuously applies stealth to ALL visible windows.
+            // This catches popup menus, combo dropdowns, dialogs -- everything.
+            if (stealthPollingTimer == null) {
+                stealthPollingTimer = new javax.swing.Timer(200, e -> {
+                    if (!stealthActive) return;
+                    for (Window w : Window.getWindows()) {
+                        if (w.isShowing()) {
+                            applyToWindow(w);
+                        }
+                    }
+                });
+                stealthPollingTimer.start();
+            }
         }
 
         // No tab-switching detection
@@ -113,6 +128,20 @@ public class StealthMode {
 
         if (IS_WINDOWS) {
             disableScreenShareInvisibility(frame);
+            // Stop the polling timer
+            if (stealthPollingTimer != null) {
+                stealthPollingTimer.stop();
+                stealthPollingTimer = null;
+            }
+            // Remove stealth from all windows
+            for (Window w : Window.getWindows()) {
+                try {
+                    long hwnd = com.sun.jna.Native.getComponentID(w);
+                    if (hwnd != 0) {
+                        getUser32().SetWindowDisplayAffinity(hwnd, 0x00);
+                    }
+                } catch (Throwable ignored) {}
+            }
         }
 
         frame.setAutoRequestFocus(true);
