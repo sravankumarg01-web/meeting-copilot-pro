@@ -124,6 +124,7 @@ public class StealthMode {
      */
     public static boolean disable(JFrame frame) {
         stealthActive = false;
+        stealthAppliedWindows.clear();
 
         if (IS_WINDOWS) {
             disableScreenShareInvisibility(frame);

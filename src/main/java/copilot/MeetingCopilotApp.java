@@ -577,21 +577,25 @@ public class MeetingCopilotApp extends JFrame {
     private void toggleTransparent() {
         transparentMode = !transparentMode;
         if (transparentMode) {
+            // CRITICAL FIX: Remove window transparency BEFORE applying WDA flag.
+            // WDA_EXCLUDEFROMCAPTURE FAILS on layered/transparent windows (Windows bug).
+            // Making the window opaque first ensures the flag works on ALL windows.
+            setBackground(new Color(15, 15, 25));
+            getContentPane().setBackground(new Color(15, 15, 25));
+
+            // Now enable stealth (WDA flag will work because window is opaque)
             boolean ok = StealthMode.enable(this);
-            // On Windows, WDA_EXCLUDEFROMCAPTURE handles screen-share invisibility,
-            // so we keep the window fully opaque for readability.
-            // On macOS (no capture exclusion API), we use reduced opacity as a visual cue.
             if (StealthMode.isWindows()) {
-                setOpacity(1.0f); // fully visible to YOU, invisible to screen share via WDA
+                setOpacity(1.0f);
             } else {
-                setOpacity(0.78f); // macOS fallback -- transparency is the only stealth option
+                setOpacity(0.78f);
             }
-            statusLabel.setText("STEALTH ON - click to exit");
+            statusLabel.setText("STEALTH ON - Alt+Shift+G to exit");
             statusLabel.setForeground(YELLOW);
             statusLabel.setFont(new Font("SansSerif", Font.BOLD, 12));
-            setSize(550, 400);
+            setExtendedState(JFrame.MAXIMIZED_BOTH);
 
-            // Solid opaque backgrounds so UI is fully readable in stealth
+            // Solid opaque backgrounds everywhere
             transcriptPane.setBackground(new Color(10, 10, 20));
             transcriptPane.setOpaque(true);
             transcriptPane.setForeground(new Color(0xE8, 0xEA, 0xED));
@@ -599,17 +603,16 @@ public class MeetingCopilotApp extends JFrame {
             analysisPane.setOpaque(true);
             analysisPane.setForeground(new Color(0xE8, 0xEA, 0xED));
 
-            // Force all parent panels to be opaque too so glass-through doesn't happen
-            getContentPane().setBackground(new Color(15, 15, 25));
-
-            // STEALTH LOCKDOWN: Hide ALL controls. Only transcript + answer visible.
-            // This prevents ANY popup windows from being created.
+            // STEALTH LOCKDOWN: Hide ALL controls
             topPanel.setVisible(false);
             bottomPanel.setVisible(false);
 
             repaint();
         } else {
             StealthMode.disable(this);
+            // Restore transparency
+            setBackground(new Color(0, 0, 0, 0));
+            getContentPane().setBackground(new Color(0, 0, 0, 0));
             float savedOpacity = (float) settingsManager.getDouble("appearance.opacity");
             setOpacity(savedOpacity > 0.1f ? savedOpacity : 0.85f);
             setExtendedState(JFrame.MAXIMIZED_BOTH);
