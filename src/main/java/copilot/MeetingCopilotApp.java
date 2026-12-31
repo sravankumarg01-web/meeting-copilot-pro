@@ -406,7 +406,9 @@ public class MeetingCopilotApp extends JFrame {
     }
 
     private JPanel buildCenterPanel() {
-        JPanel center = new JPanel(new GridLayout(2, 1, 0, 5));
+        // Use BoxLayout vertical -- transcript small (25%), answer large (75%)
+        JPanel center = new JPanel();
+        center.setLayout(new BoxLayout(center, BoxLayout.Y_AXIS));
         center.setOpaque(false);
         center.setBorder(BorderFactory.createEmptyBorder(5, 12, 5, 12));
 
@@ -434,7 +436,11 @@ public class MeetingCopilotApp extends JFrame {
         tScroll.getViewport().setOpaque(false);
         tScroll.setBorder(null);
         tPanel.add(tScroll, BorderLayout.CENTER);
+        tPanel.setPreferredSize(new Dimension(Short.MAX_VALUE, 120));
+        tPanel.setMaximumSize(new Dimension(Short.MAX_VALUE, 150));
+        tPanel.setAlignmentX(Component.LEFT_ALIGNMENT);
         center.add(tPanel);
+        center.add(Box.createVerticalStrut(5));
 
         // Answer card
         JPanel aPanel = new JPanel(new BorderLayout()) {
@@ -461,6 +467,9 @@ public class MeetingCopilotApp extends JFrame {
         aScroll.getViewport().setOpaque(false);
         aScroll.setBorder(null);
         aPanel.add(aScroll, BorderLayout.CENTER);
+        aPanel.setPreferredSize(new Dimension(Short.MAX_VALUE, 400));
+        aPanel.setMaximumSize(new Dimension(Short.MAX_VALUE, Short.MAX_VALUE));
+        aPanel.setAlignmentX(Component.LEFT_ALIGNMENT);
         center.add(aPanel);
 
         return center;
