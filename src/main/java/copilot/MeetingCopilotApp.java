@@ -81,9 +81,9 @@ public class MeetingCopilotApp extends JFrame {
         setDefaultCloseOperation(EXIT_ON_CLOSE);
         setUndecorated(true); // Remove title bar -- needed for transparency
         setAlwaysOnTop(true);
-        setSize(600, 750);
+        // Start maximized (full screen)
+        setExtendedState(JFrame.MAXIMIZED_BOTH);
         setMinimumSize(new Dimension(480, 500));
-        setLocationRelativeTo(null);
         setBackground(new Color(0, 0, 0, 0));
         getContentPane().setBackground(new Color(0, 0, 0, 0));
 
@@ -169,12 +169,8 @@ public class MeetingCopilotApp extends JFrame {
         // Enable window resize via edges
         enableResize();
 
-        // Restore saved window size
-        int savedW = settingsManager.getInt("appearance.windowWidth");
-        int savedH = settingsManager.getInt("appearance.windowHeight");
-        if (savedW > 0 && savedH > 0) {
-            setSize(savedW, savedH);
-        }
+        // Always start maximized -- ignore saved window size
+        setExtendedState(JFrame.MAXIMIZED_BOTH);
 
         // Apply saved opacity
         float savedOpacity = (float) settingsManager.getDouble("appearance.opacity");
@@ -597,9 +593,7 @@ public class MeetingCopilotApp extends JFrame {
             StealthMode.disable(this);
             float savedOpacity = (float) settingsManager.getDouble("appearance.opacity");
             setOpacity(savedOpacity > 0.1f ? savedOpacity : 0.85f);
-            int savedW = settingsManager.getInt("appearance.windowWidth");
-            int savedH = settingsManager.getInt("appearance.windowHeight");
-            setSize(savedW > 0 ? savedW : 600, savedH > 0 ? savedH : 750);
+            setExtendedState(JFrame.MAXIMIZED_BOTH);
             statusLabel.setFont(new Font("SansSerif", Font.PLAIN, 11));
 
             // Restore transparent pane backgrounds
