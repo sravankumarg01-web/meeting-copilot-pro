@@ -402,11 +402,14 @@ public class MeetingCopilotApp extends JFrame {
     }
 
     private JPanel buildCenterPanel() {
-        JPanel center = new JPanel(new BorderLayout(0, 5));
+        JPanel center = new JPanel(new GridBagLayout());
         center.setOpaque(false);
         center.setBorder(BorderFactory.createEmptyBorder(5, 12, 5, 12));
+        GridBagConstraints gbc = new GridBagConstraints();
+        gbc.fill = GridBagConstraints.BOTH;
+        gbc.gridx = 0;
 
-        // Transcript card -- FIXED HEIGHT at top, shows ~3 lines
+        // Transcript card -- 25% height
         JPanel tPanel = new JPanel(new BorderLayout()) {
             @Override protected void paintComponent(Graphics g) {
                 Graphics2D g2 = (Graphics2D) g.create();
@@ -417,9 +420,6 @@ public class MeetingCopilotApp extends JFrame {
                 g2.drawRoundRect(0, 0, getWidth() - 1, getHeight() - 1, 12, 12);
                 g2.dispose();
             }
-            @Override public Dimension getPreferredSize() { return new Dimension(super.getPreferredSize().width, 100); }
-            @Override public Dimension getMinimumSize() { return new Dimension(0, 100); }
-            @Override public Dimension getMaximumSize() { return new Dimension(Integer.MAX_VALUE, 100); }
         };
         tPanel.setOpaque(false);
         tPanel.setBorder(BorderFactory.createEmptyBorder(8, 10, 8, 10));
@@ -433,9 +433,14 @@ public class MeetingCopilotApp extends JFrame {
         tScroll.getViewport().setOpaque(false);
         tScroll.setBorder(null);
         tPanel.add(tScroll, BorderLayout.CENTER);
-        center.add(tPanel, BorderLayout.NORTH); // NORTH = fixed height
 
-        // Answer card -- takes ALL remaining space
+        gbc.gridy = 0;
+        gbc.weighty = 0.25; // 25%
+        gbc.weightx = 1.0;
+        gbc.insets = new Insets(0, 0, 3, 0);
+        center.add(tPanel, gbc);
+
+        // Answer card -- 75% height
         JPanel aPanel = new JPanel(new BorderLayout()) {
             @Override protected void paintComponent(Graphics g) {
                 Graphics2D g2 = (Graphics2D) g.create();
@@ -459,7 +464,11 @@ public class MeetingCopilotApp extends JFrame {
         aScroll.getViewport().setOpaque(false);
         aScroll.setBorder(null);
         aPanel.add(aScroll, BorderLayout.CENTER);
-        center.add(aPanel, BorderLayout.CENTER); // CENTER = all remaining space
+
+        gbc.gridy = 1;
+        gbc.weighty = 0.75; // 75%
+        gbc.insets = new Insets(3, 0, 0, 0);
+        center.add(aPanel, gbc);
 
         return center;
     }
