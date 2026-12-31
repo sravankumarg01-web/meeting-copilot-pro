@@ -134,20 +134,20 @@ public class AssemblyAITranscriber {
             JsonObject obj = JsonParser.parseString(json).getAsJsonObject();
             String type = obj.has("type") ? obj.get("type").getAsString() : "";
 
-            // v3 format: type="Turn" with end_of_turn=true for final transcript
             if ("Turn".equalsIgnoreCase(type) || "turn".equals(type)) {
                 boolean endOfTurn = obj.has("end_of_turn") && obj.get("end_of_turn").getAsBoolean();
                 String text = obj.has("transcript") ? obj.get("transcript").getAsString().trim() : "";
-                if (!text.isEmpty() && endOfTurn) {
-                    textCallback.accept(text);
+                if (!text.isEmpty()) {
+                    if (endOfTurn) {
+                        textCallback.accept(text);
+                    } else {
+                        // Show interim results as live partial text
+                        statusCallback.accept("▸ " + text);
+                    }
                 }
-            }
-            // Session begin -- ignore
-            else if ("Begin".equalsIgnoreCase(type)) {
+            } else if ("Begin".equalsIgnoreCase(type)) {
                 // connected successfully
-            }
-            // Error
-            else if ("Error".equalsIgnoreCase(type)) {
+            } else if ("Error".equalsIgnoreCase(type)) {
                 String error = obj.has("error") ? obj.get("error").getAsString() : "Unknown error";
                 statusCallback.accept("[AssemblyAI: " + error + "]");
             }

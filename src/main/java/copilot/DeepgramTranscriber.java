@@ -108,7 +108,6 @@ public class DeepgramTranscriber {
     private void handleMessage(String json) {
         try {
             JsonObject obj = JsonParser.parseString(json).getAsJsonObject();
-
             if (!obj.has("channel")) return;
 
             JsonObject channel = obj.getAsJsonObject("channel");
@@ -117,11 +116,15 @@ public class DeepgramTranscriber {
 
             String transcript = alternatives.get(0).getAsJsonObject()
                     .get("transcript").getAsString().trim();
-
             boolean isFinal = obj.has("is_final") && obj.get("is_final").getAsBoolean();
 
-            if (!transcript.isEmpty() && isFinal) {
-                textCallback.accept(transcript);
+            if (!transcript.isEmpty()) {
+                if (isFinal) {
+                    textCallback.accept(transcript);
+                } else {
+                    // Show interim results as live partial text
+                    statusCallback.accept("▸ " + transcript);
+                }
             }
         } catch (Exception e) {
             System.err.println("[Deepgram parse error]: " + e.getMessage());

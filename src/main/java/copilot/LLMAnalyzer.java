@@ -271,29 +271,76 @@ Rules:
 
     // -- Transcript + Question Detection ------------------------------
     private static final long DISPATCH_COOLDOWN_MS = 15000; // 15 sec -- only for non-question summaries
+    private static final long QUESTION_SETTLE_MS = 2500; // Wait 2.5 seconds of silence before treating as complete question
+    
+    // Question buffering: accumulate transcript segments, dispatch only when speaker stops
+    private final StringBuilder questionBuffer = new StringBuilder();
+    private volatile long lastTranscriptTime = 0;
+    private volatile java.util.concurrent.ScheduledFuture<?> pendingQuestionDispatch;
+    private final java.util.concurrent.ScheduledExecutorService questionScheduler = 
+            java.util.concurrent.Executors.newSingleThreadScheduledExecutor(r -> {
+                Thread t = new Thread(r, "QuestionSettleTimer");
+                t.setDaemon(true);
+                return t;
+            });
+    private volatile String lastDispatchedQuestion = ""; // prevent duplicate dispatches
 
     public void addTranscript(String text) {
         transcriptBuffer.add(text);
         while (transcriptBuffer.size() > 15) transcriptBuffer.remove(0);
-
-        // Question detection -- trigger IMMEDIATE analysis
-        if (isQuestion(text)) {
-            lastDispatchTime = System.currentTimeMillis();
-            lastQuestionText = text;
-            // Send ONLY the latest question text, not the full transcript history
-            // This prevents the AI from re-answering old questions
-            dispatch(text, true);
-            return;
+        lastTranscriptTime = System.currentTimeMillis();
+        
+        // Check if this segment looks like a question
+        boolean looksLikeQuestion = isQuestion(text);
+        
+        // Accumulate text in the question buffer
+        synchronized (questionBuffer) {
+            if (questionBuffer.length() > 0) questionBuffer.append(" ");
+            questionBuffer.append(text);
         }
-
-        // Regular analysis -- only if no question was recently answered (15 sec)
-        long now = System.currentTimeMillis();
-        if (now - lastDispatchTime >= DISPATCH_COOLDOWN_MS && transcriptBuffer.size() >= 3) {
-            lastDispatchTime = now;
-            // Send last 3 segments only for summary
-            int start = Math.max(0, transcriptBuffer.size() - 3);
-            String recent = String.join("\n", transcriptBuffer.subList(start, transcriptBuffer.size()));
-            dispatch(recent, false);
+        
+        // Cancel any pending dispatch -- speaker is still talking
+        if (pendingQuestionDispatch != null && !pendingQuestionDispatch.isDone()) {
+            pendingQuestionDispatch.cancel(false);
+        }
+        
+        // Schedule a dispatch after QUESTION_SETTLE_MS of silence
+        // This handles: "Can you explain how you implemented..." [pause] "...authentication?"
+        // Both parts get combined into one question
+        String bufferSnapshot;
+        synchronized (questionBuffer) {
+            bufferSnapshot = questionBuffer.toString().trim();
+        }
+        
+        if (isQuestion(bufferSnapshot) || looksLikeQuestion) {
+            pendingQuestionDispatch = questionScheduler.schedule(() -> {
+                String fullQuestion;
+                synchronized (questionBuffer) {
+                    fullQuestion = questionBuffer.toString().trim();
+                    questionBuffer.setLength(0); // clear buffer
+                }
+                
+                if (!fullQuestion.isEmpty() && !fullQuestion.equals(lastDispatchedQuestion)) {
+                    lastDispatchedQuestion = fullQuestion;
+                    lastDispatchTime = System.currentTimeMillis();
+                    lastQuestionText = fullQuestion;
+                    dispatch(fullQuestion, true);
+                }
+            }, QUESTION_SETTLE_MS, java.util.concurrent.TimeUnit.MILLISECONDS);
+        } else {
+            // Not a question -- schedule a summary dispatch if cooldown passed
+            pendingQuestionDispatch = questionScheduler.schedule(() -> {
+                long now = System.currentTimeMillis();
+                if (now - lastDispatchTime >= DISPATCH_COOLDOWN_MS && transcriptBuffer.size() >= 3) {
+                    synchronized (questionBuffer) {
+                        questionBuffer.setLength(0);
+                    }
+                    lastDispatchTime = now;
+                    int start = Math.max(0, transcriptBuffer.size() - 3);
+                    String recent = String.join("\n", transcriptBuffer.subList(start, transcriptBuffer.size()));
+                    dispatch(recent, false);
+                }
+            }, QUESTION_SETTLE_MS, java.util.concurrent.TimeUnit.MILLISECONDS);
         }
     }
 

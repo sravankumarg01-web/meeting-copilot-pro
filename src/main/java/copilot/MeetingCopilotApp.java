@@ -83,8 +83,8 @@ public class MeetingCopilotApp extends JFrame {
         setDefaultCloseOperation(EXIT_ON_CLOSE);
         setUndecorated(true); // Remove title bar -- needed for transparency
         setAlwaysOnTop(true);
-        // Start maximized (full screen)
-        setExtendedState(JFrame.MAXIMIZED_BOTH);
+        setSize(700, 800);
+        setLocationRelativeTo(null);
         setMinimumSize(new Dimension(480, 500));
         setBackground(new Color(0, 0, 0, 0));
         getContentPane().setBackground(new Color(0, 0, 0, 0));
@@ -173,8 +173,12 @@ public class MeetingCopilotApp extends JFrame {
         // Enable window resize via edges
         enableResize();
 
-        // Always start maximized -- ignore saved window size
-        setExtendedState(JFrame.MAXIMIZED_BOTH);
+        // Restore saved window size
+        int savedW = settingsManager.getInt("appearance.windowWidth");
+        int savedH = settingsManager.getInt("appearance.windowHeight");
+        if (savedW > 0 && savedH > 0) {
+            setSize(savedW, savedH);
+        }
 
         // Apply saved opacity
         float savedOpacity = (float) settingsManager.getDouble("appearance.opacity");
@@ -577,36 +581,23 @@ public class MeetingCopilotApp extends JFrame {
     private void toggleTransparent() {
         transparentMode = !transparentMode;
         if (transparentMode) {
-            // CRITICAL FIX: Remove window transparency BEFORE applying WDA flag.
-            // WDA_EXCLUDEFROMCAPTURE FAILS on layered/transparent windows (Windows bug).
-            // Making the window opaque first ensures the flag works on ALL windows.
+            // Make window opaque BEFORE applying WDA flag (WDA fails on transparent windows)
             setBackground(new Color(15, 15, 25));
             getContentPane().setBackground(new Color(15, 15, 25));
-
-            // Now enable stealth (WDA flag will work because window is opaque)
+            
             boolean ok = StealthMode.enable(this);
-            if (StealthMode.isWindows()) {
-                setOpacity(1.0f);
-            } else {
-                setOpacity(0.78f);
-            }
-            statusLabel.setText("STEALTH ON - Alt+Shift+G to exit");
+            setOpacity(StealthMode.isWindows() ? 1.0f : 0.78f);
+            
+            statusLabel.setText("STEALTH ON (Alt+Shift+G)");
             statusLabel.setForeground(YELLOW);
-            statusLabel.setFont(new Font("SansSerif", Font.BOLD, 12));
-            setExtendedState(JFrame.MAXIMIZED_BOTH);
-
-            // Solid opaque backgrounds everywhere
+            statusLabel.setFont(new Font("SansSerif", Font.BOLD, 11));
+            
+            // Make text panes readable with solid backgrounds
             transcriptPane.setBackground(new Color(10, 10, 20));
             transcriptPane.setOpaque(true);
-            transcriptPane.setForeground(new Color(0xE8, 0xEA, 0xED));
             analysisPane.setBackground(new Color(15, 10, 30));
             analysisPane.setOpaque(true);
-            analysisPane.setForeground(new Color(0xE8, 0xEA, 0xED));
-
-            // STEALTH LOCKDOWN: Hide ALL controls
-            topPanel.setVisible(false);
-            bottomPanel.setVisible(false);
-
+            
             repaint();
         } else {
             StealthMode.disable(this);
@@ -615,29 +606,16 @@ public class MeetingCopilotApp extends JFrame {
             getContentPane().setBackground(new Color(0, 0, 0, 0));
             float savedOpacity = (float) settingsManager.getDouble("appearance.opacity");
             setOpacity(savedOpacity > 0.1f ? savedOpacity : 0.85f);
-            setExtendedState(JFrame.MAXIMIZED_BOTH);
             statusLabel.setFont(new Font("SansSerif", Font.PLAIN, 11));
-
+            
             // Restore transparent pane backgrounds
             transcriptPane.setOpaque(false);
             transcriptPane.setBackground(null);
             analysisPane.setOpaque(false);
             analysisPane.setBackground(null);
-
-            // Restore glass content pane
-            getContentPane().setBackground(new Color(0, 0, 0, 0));
-
-            // Re-enable all controls
-            topPanel.setVisible(true);
-            bottomPanel.setVisible(true);
-            sourceCombo.setEnabled(true);
-            providerCombo.setEnabled(true);
-            sttCombo.setEnabled(true);
-            answerModeCombo.setEnabled(true);
-            captureModeCombo.setEnabled(true);
-
+            
             repaint();
-
+            
             if (recording) {
                 statusLabel.setText("Recording...");
                 statusLabel.setForeground(GREEN);
@@ -793,7 +771,6 @@ public class MeetingCopilotApp extends JFrame {
     }
 
     private void setApiKeys() {
-        if (transparentMode) return; // No dialogs in stealth mode
         JPanel panel = new JPanel(new GridLayout(0, 2, 5, 5));
 
         // STT keys
@@ -916,7 +893,6 @@ public class MeetingCopilotApp extends JFrame {
     // -- Documents ----------------------------------------------------
 
     private void manageDocuments() {
-        if (transparentMode) return;
         List<String> docs = documentStore.getDocumentNames();
         String[] options = {"Upload file", "Load folder", "Remove document", "Open folder", "Cancel"};
         String info = docs.isEmpty() ? "No documents loaded." : docs.size() + " docs: " + String.join(", ", docs.subList(0, Math.min(5, docs.size()))) + (docs.size() > 5 ? "..." : "");
@@ -1537,7 +1513,6 @@ public class MeetingCopilotApp extends JFrame {
     // -- Mouse region selection ---------------------------------------
 
     private void mouseSelectAndAnalyze() {
-        if (transparentMode) return; // No overlay windows in stealth
         // Hide this window, open the selector overlay
         final Rectangle origBounds = getBounds();
         final boolean wasOnTop = isAlwaysOnTop();
@@ -1567,7 +1542,6 @@ public class MeetingCopilotApp extends JFrame {
     // -- Job Description management -----------------------------------
 
     private void manageJobDescriptions() {
-        if (transparentMode) return;
         List<String> jds = jobDescriptionStore.getNames();
         String[] options = {"Upload JD", "Paste JD text", "Match vs Resume", "Remove JD", "Cancel"};
         String info = jds.isEmpty() ? "No job descriptions loaded."
@@ -1637,7 +1611,6 @@ public class MeetingCopilotApp extends JFrame {
     // -- Session management dialog ------------------------------------
 
     private void manageSessionsDialog() {
-        if (transparentMode) return;
         List<SessionManager.SessionSummary> sessions = sessionManager.listSessions();
         String[] options = {"View Sessions", "Export Current", "Save & End Session", "Delete All", "Cancel"};
         String current = sessionManager.getCurrent() != null
@@ -1707,7 +1680,6 @@ public class MeetingCopilotApp extends JFrame {
     // -- Settings dialog ----------------------------------------------
 
     private void openSettingsDialog() {
-        if (transparentMode) return;
         JPanel panel = new JPanel();
         panel.setLayout(new BoxLayout(panel, BoxLayout.Y_AXIS));
         panel.setPreferredSize(new Dimension(450, 400));
@@ -2008,7 +1980,6 @@ public class MeetingCopilotApp extends JFrame {
     // -- Screenshot history dialog ------------------------------------
 
     private void showScreenshotHistory() {
-        if (transparentMode) return;
         List<ScreenshotHistory.ScreenshotEntry> entries = screenshotHistory.getHistory();
         if (entries.isEmpty()) {
             JOptionPane.showMessageDialog(this, "No screenshots captured yet.");
@@ -2067,7 +2038,6 @@ public class MeetingCopilotApp extends JFrame {
     // -- Multi-monitor screen capture ---------------------------------
 
     private void captureWithMonitorChoice() {
-        if (transparentMode) return;
         List<ScreenCapture.MonitorInfo> monitors = ScreenCapture.listMonitors();
         if (monitors.size() <= 1) {
             // Single monitor -- just capture
