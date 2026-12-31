@@ -23,6 +23,7 @@ public class AudioCapture {
     private static final int SAMPLE_SIZE_BITS = 16;
     private static final int CHANNELS = 1;
     private static final int CHUNK_SECONDS = 1;
+    private static final int CHUNK_MS = 500; // 500ms chunks for faster live transcription
 
     private final BlockingQueue<byte[]> audioQueue;
     private final Consumer<String> statusCallback;
@@ -164,7 +165,7 @@ public class AudioCapture {
                     statusCallback.accept("Recording started");
                 }
 
-                int bytesPerChunk = (int) (SAMPLE_RATE * 2 * CHUNK_SECONDS);
+                int bytesPerChunk = (int) (SAMPLE_RATE * 2 * CHUNK_MS / 1000); // 500ms chunks
                 byte[] buffer = new byte[4096];
                 ByteArrayOutputStream chunkStream = new ByteArrayOutputStream();
 

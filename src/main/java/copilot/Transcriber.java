@@ -143,13 +143,13 @@ public class Transcriber {
                                 handleResult(result);
                             } else {
                                 String partial = recognizer.getPartialResult();
-                                // Show partial results for feedback
+                                // Show partial results LIVE in the transcript
                                 try {
                                     JsonObject obj = JsonParser.parseString(partial).getAsJsonObject();
                                     if (obj.has("partial")) {
                                         String p = obj.get("partial").getAsString().trim();
-                                        if (!p.isEmpty()) {
-                                            System.out.println("[Vosk partial]: " + p);
+                                        if (!p.isEmpty() && p.length() > 3) {
+                                            statusCallback.accept("▸ " + p);
                                         }
                                     }
                                 } catch (Exception ignored) {}

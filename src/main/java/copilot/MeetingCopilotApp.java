@@ -1103,9 +1103,45 @@ public class MeetingCopilotApp extends JFrame {
         SwingUtilities.invokeLater(() -> {
             if (text == null || text.isEmpty()) return;
             StyledDocument doc = transcriptPane.getStyledDocument();
+
+            // Live partial results (from Vosk) -- update last line in-place
+            if (text.startsWith("▸ ")) {
+                SimpleAttributeSet partialAttrs = new SimpleAttributeSet();
+                StyleConstants.setForeground(partialAttrs, FG_DIM);
+                StyleConstants.setItalic(partialAttrs, true);
+                try {
+                    // Remove previous partial line if exists
+                    String fullText = doc.getText(0, doc.getLength());
+                    int lastNewline = fullText.lastIndexOf('\n', fullText.length() - 2);
+                    if (lastNewline >= 0) {
+                        String lastLine = fullText.substring(lastNewline + 1).trim();
+                        if (lastLine.startsWith("▸")) {
+                            doc.remove(lastNewline + 1, doc.getLength() - lastNewline - 1);
+                        }
+                    } else if (fullText.trim().startsWith("▸")) {
+                        doc.remove(0, doc.getLength());
+                    }
+                    doc.insertString(doc.getLength(), text + "\n", partialAttrs);
+                    transcriptPane.setCaretPosition(doc.getLength());
+                } catch (BadLocationException ignored) {}
+                return;
+            }
+
+            // Final transcript -- remove any partial line and add final text
             SimpleAttributeSet attrs = new SimpleAttributeSet();
             StyleConstants.setForeground(attrs, FG_TEXT);
             try {
+                // Remove trailing partial line
+                String fullText = doc.getText(0, doc.getLength());
+                int lastNewline = fullText.lastIndexOf('\n', fullText.length() - 2);
+                if (lastNewline >= 0) {
+                    String lastLine = fullText.substring(lastNewline + 1).trim();
+                    if (lastLine.startsWith("▸")) {
+                        doc.remove(lastNewline + 1, doc.getLength() - lastNewline - 1);
+                    }
+                } else if (fullText.trim().startsWith("▸")) {
+                    doc.remove(0, doc.getLength());
+                }
                 doc.insertString(doc.getLength(), text + "\n", attrs);
                 transcriptPane.setCaretPosition(doc.getLength());
             } catch (BadLocationException ignored) {}
