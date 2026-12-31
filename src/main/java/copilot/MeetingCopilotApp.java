@@ -460,14 +460,25 @@ public class MeetingCopilotApp extends JFrame {
         aScroll.setBorder(null);
         aPanel.add(aScroll, BorderLayout.CENTER);
 
-        // Split pane: transcript 20%, answer 80%
+        // Split pane: transcript small, answer large
         JSplitPane split = new JSplitPane(JSplitPane.VERTICAL_SPLIT, tPanel, aPanel);
         split.setOpaque(false);
         split.setBorder(null);
         split.setDividerSize(4);
-        split.setResizeWeight(0.2); // 20% to transcript, 80% to answer
-        split.setDividerLocation(100); // initial: 100px for transcript
         split.setContinuousLayout(true);
+        // Force the divider position after layout completes
+        split.addHierarchyListener(e -> {
+            if ((e.getChangeFlags() & java.awt.event.HierarchyEvent.SHOWING_CHANGED) != 0 && split.isShowing()) {
+                SwingUtilities.invokeLater(() -> {
+                    split.setDividerLocation(0.15); // 15% transcript, 85% answer
+                });
+            }
+        });
+        // Hard-lock transcript panel size
+        tPanel.setMinimumSize(new Dimension(0, 60));
+        tPanel.setPreferredSize(new Dimension(32767, 90));
+        // Let answer panel take everything else
+        aPanel.setMinimumSize(new Dimension(0, 200));
         center.add(split, BorderLayout.CENTER);
 
         return center;
