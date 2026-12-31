@@ -597,6 +597,16 @@ public class MeetingCopilotApp extends JFrame {
 
             // Force all parent panels to be opaque too so glass-through doesn't happen
             getContentPane().setBackground(new Color(15, 15, 25));
+
+            // STEALTH LOCKDOWN: Disable all dropdowns and buttons that create popup windows.
+            // Popups create new native windows that are visible on screen share.
+            // Set everything up BEFORE enabling stealth.
+            sourceCombo.setEnabled(false);
+            providerCombo.setEnabled(false);
+            sttCombo.setEnabled(false);
+            answerModeCombo.setEnabled(false);
+            captureModeCombo.setEnabled(false);
+
             repaint();
         } else {
             StealthMode.disable(this);
@@ -613,6 +623,14 @@ public class MeetingCopilotApp extends JFrame {
 
             // Restore glass content pane
             getContentPane().setBackground(new Color(0, 0, 0, 0));
+
+            // Re-enable all dropdowns
+            sourceCombo.setEnabled(true);
+            providerCombo.setEnabled(true);
+            sttCombo.setEnabled(true);
+            answerModeCombo.setEnabled(true);
+            captureModeCombo.setEnabled(true);
+
             repaint();
 
             if (recording) {
@@ -770,6 +788,7 @@ public class MeetingCopilotApp extends JFrame {
     }
 
     private void setApiKeys() {
+        if (transparentMode) return; // No dialogs in stealth mode
         JPanel panel = new JPanel(new GridLayout(0, 2, 5, 5));
 
         // STT keys
@@ -892,6 +911,7 @@ public class MeetingCopilotApp extends JFrame {
     // -- Documents ----------------------------------------------------
 
     private void manageDocuments() {
+        if (transparentMode) return;
         List<String> docs = documentStore.getDocumentNames();
         String[] options = {"Upload file", "Load folder", "Remove document", "Open folder", "Cancel"};
         String info = docs.isEmpty() ? "No documents loaded." : docs.size() + " docs: " + String.join(", ", docs.subList(0, Math.min(5, docs.size()))) + (docs.size() > 5 ? "..." : "");
@@ -1512,6 +1532,7 @@ public class MeetingCopilotApp extends JFrame {
     // -- Mouse region selection ---------------------------------------
 
     private void mouseSelectAndAnalyze() {
+        if (transparentMode) return; // No overlay windows in stealth
         // Hide this window, open the selector overlay
         final Rectangle origBounds = getBounds();
         final boolean wasOnTop = isAlwaysOnTop();
@@ -1541,6 +1562,7 @@ public class MeetingCopilotApp extends JFrame {
     // -- Job Description management -----------------------------------
 
     private void manageJobDescriptions() {
+        if (transparentMode) return;
         List<String> jds = jobDescriptionStore.getNames();
         String[] options = {"Upload JD", "Paste JD text", "Match vs Resume", "Remove JD", "Cancel"};
         String info = jds.isEmpty() ? "No job descriptions loaded."
@@ -1610,6 +1632,7 @@ public class MeetingCopilotApp extends JFrame {
     // -- Session management dialog ------------------------------------
 
     private void manageSessionsDialog() {
+        if (transparentMode) return;
         List<SessionManager.SessionSummary> sessions = sessionManager.listSessions();
         String[] options = {"View Sessions", "Export Current", "Save & End Session", "Delete All", "Cancel"};
         String current = sessionManager.getCurrent() != null
@@ -1679,6 +1702,7 @@ public class MeetingCopilotApp extends JFrame {
     // -- Settings dialog ----------------------------------------------
 
     private void openSettingsDialog() {
+        if (transparentMode) return;
         JPanel panel = new JPanel();
         panel.setLayout(new BoxLayout(panel, BoxLayout.Y_AXIS));
         panel.setPreferredSize(new Dimension(450, 400));
@@ -1979,6 +2003,7 @@ public class MeetingCopilotApp extends JFrame {
     // -- Screenshot history dialog ------------------------------------
 
     private void showScreenshotHistory() {
+        if (transparentMode) return;
         List<ScreenshotHistory.ScreenshotEntry> entries = screenshotHistory.getHistory();
         if (entries.isEmpty()) {
             JOptionPane.showMessageDialog(this, "No screenshots captured yet.");
@@ -2037,6 +2062,7 @@ public class MeetingCopilotApp extends JFrame {
     // -- Multi-monitor screen capture ---------------------------------
 
     private void captureWithMonitorChoice() {
+        if (transparentMode) return;
         List<ScreenCapture.MonitorInfo> monitors = ScreenCapture.listMonitors();
         if (monitors.size() <= 1) {
             // Single monitor -- just capture
