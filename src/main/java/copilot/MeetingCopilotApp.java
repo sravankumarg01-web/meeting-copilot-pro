@@ -406,11 +406,11 @@ public class MeetingCopilotApp extends JFrame {
     }
 
     private JPanel buildCenterPanel() {
-        JPanel center = new JPanel(new BorderLayout());
+        JPanel center = new JPanel(new BorderLayout(0, 5));
         center.setOpaque(false);
         center.setBorder(BorderFactory.createEmptyBorder(5, 12, 5, 12));
 
-        // Transcript card (small -- just shows last few questions)
+        // Transcript card -- FIXED HEIGHT at top, shows ~3 lines
         JPanel tPanel = new JPanel(new BorderLayout()) {
             @Override protected void paintComponent(Graphics g) {
                 Graphics2D g2 = (Graphics2D) g.create();
@@ -421,6 +421,9 @@ public class MeetingCopilotApp extends JFrame {
                 g2.drawRoundRect(0, 0, getWidth() - 1, getHeight() - 1, 12, 12);
                 g2.dispose();
             }
+            @Override public Dimension getPreferredSize() { return new Dimension(super.getPreferredSize().width, 100); }
+            @Override public Dimension getMinimumSize() { return new Dimension(0, 100); }
+            @Override public Dimension getMaximumSize() { return new Dimension(Integer.MAX_VALUE, 100); }
         };
         tPanel.setOpaque(false);
         tPanel.setBorder(BorderFactory.createEmptyBorder(8, 10, 8, 10));
@@ -434,13 +437,14 @@ public class MeetingCopilotApp extends JFrame {
         tScroll.getViewport().setOpaque(false);
         tScroll.setBorder(null);
         tPanel.add(tScroll, BorderLayout.CENTER);
+        center.add(tPanel, BorderLayout.NORTH); // NORTH = fixed height
 
-        // Answer card (large -- main content area)
+        // Answer card -- takes ALL remaining space
         JPanel aPanel = new JPanel(new BorderLayout()) {
             @Override protected void paintComponent(Graphics g) {
                 Graphics2D g2 = (Graphics2D) g.create();
                 g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-                g2.setColor(new Color(30, 30, 55, 240));
+                g2.setColor(new Color(20, 20, 40, 200));
                 g2.fillRoundRect(0, 0, getWidth(), getHeight(), 12, 12);
                 g2.setColor(new Color(PURPLE.getRed(), PURPLE.getGreen(), PURPLE.getBlue(), 60));
                 g2.drawRoundRect(0, 0, getWidth() - 1, getHeight() - 1, 12, 12);
@@ -459,27 +463,7 @@ public class MeetingCopilotApp extends JFrame {
         aScroll.getViewport().setOpaque(false);
         aScroll.setBorder(null);
         aPanel.add(aScroll, BorderLayout.CENTER);
-
-        // Split pane: transcript small, answer large
-        JSplitPane split = new JSplitPane(JSplitPane.VERTICAL_SPLIT, tPanel, aPanel);
-        split.setOpaque(false);
-        split.setBorder(null);
-        split.setDividerSize(4);
-        split.setContinuousLayout(true);
-        // Force the divider position after layout completes
-        split.addHierarchyListener(e -> {
-            if ((e.getChangeFlags() & java.awt.event.HierarchyEvent.SHOWING_CHANGED) != 0 && split.isShowing()) {
-                SwingUtilities.invokeLater(() -> {
-                    split.setDividerLocation(0.15); // 15% transcript, 85% answer
-                });
-            }
-        });
-        // Hard-lock transcript panel size
-        tPanel.setMinimumSize(new Dimension(0, 60));
-        tPanel.setPreferredSize(new Dimension(32767, 90));
-        // Let answer panel take everything else
-        aPanel.setMinimumSize(new Dimension(0, 200));
-        center.add(split, BorderLayout.CENTER);
+        center.add(aPanel, BorderLayout.CENTER); // CENTER = all remaining space
 
         return center;
     }
