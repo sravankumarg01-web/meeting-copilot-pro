@@ -578,6 +578,61 @@ public class MeetingCopilotApp extends JFrame {
 
     // -- Transparent / Ghost mode -------------------------------------
 
+    // Stores original mouse listeners so we can restore them when exiting stealth
+    private final java.util.Map<JComboBox<?>, java.awt.event.MouseListener[]> savedComboListeners = new java.util.HashMap<>();
+
+    /**
+     * In stealth mode, disable combo box popups (they create visible native windows).
+     * Instead, clicking a combo cycles to the next item — no popup at all.
+     */
+    private void disableComboPopups() {
+        JComboBox<?>[] combos = {sourceCombo, providerCombo, sttCombo, answerModeCombo, captureModeCombo};
+        for (JComboBox<?> combo : combos) {
+            if (combo == null) continue;
+            // Save original listeners
+            savedComboListeners.put(combo, combo.getMouseListeners());
+            // Remove all mouse listeners (prevents popup)
+            for (java.awt.event.MouseListener ml : combo.getMouseListeners()) {
+                combo.removeMouseListener(ml);
+            }
+            // Add a click-to-cycle listener
+            combo.addMouseListener(new java.awt.event.MouseAdapter() {
+                @Override
+                public void mouseClicked(java.awt.event.MouseEvent e) {
+                    if (!transparentMode) return;
+                    int idx = combo.getSelectedIndex();
+                    int next = (idx + 1) % combo.getItemCount();
+                    combo.setSelectedIndex(next);
+                }
+            });
+            // Disable keyboard popup too
+            combo.setFocusable(false);
+        }
+    }
+
+    /**
+     * Restore normal combo box popup behavior when exiting stealth.
+     */
+    private void enableComboPopups() {
+        JComboBox<?>[] combos = {sourceCombo, providerCombo, sttCombo, answerModeCombo, captureModeCombo};
+        for (JComboBox<?> combo : combos) {
+            if (combo == null) continue;
+            // Remove the cycle listener
+            for (java.awt.event.MouseListener ml : combo.getMouseListeners()) {
+                combo.removeMouseListener(ml);
+            }
+            // Restore saved listeners
+            java.awt.event.MouseListener[] saved = savedComboListeners.get(combo);
+            if (saved != null) {
+                for (java.awt.event.MouseListener ml : saved) {
+                    combo.addMouseListener(ml);
+                }
+            }
+            combo.setFocusable(true);
+        }
+        savedComboListeners.clear();
+    }
+
     private void toggleTransparent() {
         transparentMode = !transparentMode;
         if (transparentMode) {
@@ -598,6 +653,11 @@ public class MeetingCopilotApp extends JFrame {
             analysisPane.setBackground(new Color(15, 10, 30));
             analysisPane.setOpaque(true);
             
+            // STEALTH: disable combo popups — click cycles instead of opening dropdown
+            disableComboPopups();
+            // Disable tooltip hovers (they also create native windows)
+            ToolTipManager.sharedInstance().setEnabled(false);
+            
             repaint();
         } else {
             StealthMode.disable(this);
@@ -613,6 +673,10 @@ public class MeetingCopilotApp extends JFrame {
             transcriptPane.setBackground(null);
             analysisPane.setOpaque(false);
             analysisPane.setBackground(null);
+            
+            // Restore combo popups and tooltips
+            enableComboPopups();
+            ToolTipManager.sharedInstance().setEnabled(true);
             
             repaint();
             
@@ -771,6 +835,7 @@ public class MeetingCopilotApp extends JFrame {
     }
 
     private void setApiKeys() {
+        if (transparentMode) { appendAnalysis("System", "[Exit stealth first to change keys]", YELLOW); return; }
         JPanel panel = new JPanel(new GridLayout(0, 2, 5, 5));
 
         // STT keys
@@ -893,6 +958,7 @@ public class MeetingCopilotApp extends JFrame {
     // -- Documents ----------------------------------------------------
 
     private void manageDocuments() {
+        if (transparentMode) { appendAnalysis("System", "[Exit stealth first]", YELLOW); return; }
         List<String> docs = documentStore.getDocumentNames();
         String[] options = {"Upload file", "Load folder", "Remove document", "Open folder", "Cancel"};
         String info = docs.isEmpty() ? "No documents loaded." : docs.size() + " docs: " + String.join(", ", docs.subList(0, Math.min(5, docs.size()))) + (docs.size() > 5 ? "..." : "");
@@ -1513,6 +1579,7 @@ public class MeetingCopilotApp extends JFrame {
     // -- Mouse region selection ---------------------------------------
 
     private void mouseSelectAndAnalyze() {
+        if (transparentMode) { appendAnalysis("System", "[Exit stealth first for screen select]", YELLOW); return; }
         // Hide this window, open the selector overlay
         final Rectangle origBounds = getBounds();
         final boolean wasOnTop = isAlwaysOnTop();
@@ -1542,6 +1609,7 @@ public class MeetingCopilotApp extends JFrame {
     // -- Job Description management -----------------------------------
 
     private void manageJobDescriptions() {
+        if (transparentMode) { appendAnalysis("System", "[Exit stealth first]", YELLOW); return; }
         List<String> jds = jobDescriptionStore.getNames();
         String[] options = {"Upload JD", "Paste JD text", "Match vs Resume", "Remove JD", "Cancel"};
         String info = jds.isEmpty() ? "No job descriptions loaded."
@@ -1611,6 +1679,7 @@ public class MeetingCopilotApp extends JFrame {
     // -- Session management dialog ------------------------------------
 
     private void manageSessionsDialog() {
+        if (transparentMode) { appendAnalysis("System", "[Exit stealth first]", YELLOW); return; }
         List<SessionManager.SessionSummary> sessions = sessionManager.listSessions();
         String[] options = {"View Sessions", "Export Current", "Save & End Session", "Delete All", "Cancel"};
         String current = sessionManager.getCurrent() != null
@@ -1680,6 +1749,7 @@ public class MeetingCopilotApp extends JFrame {
     // -- Settings dialog ----------------------------------------------
 
     private void openSettingsDialog() {
+        if (transparentMode) { appendAnalysis("System", "[Exit stealth first]", YELLOW); return; }
         JPanel panel = new JPanel();
         panel.setLayout(new BoxLayout(panel, BoxLayout.Y_AXIS));
         panel.setPreferredSize(new Dimension(450, 400));
@@ -1980,6 +2050,7 @@ public class MeetingCopilotApp extends JFrame {
     // -- Screenshot history dialog ------------------------------------
 
     private void showScreenshotHistory() {
+        if (transparentMode) { appendAnalysis("System", "[Exit stealth first]", YELLOW); return; }
         List<ScreenshotHistory.ScreenshotEntry> entries = screenshotHistory.getHistory();
         if (entries.isEmpty()) {
             JOptionPane.showMessageDialog(this, "No screenshots captured yet.");
@@ -2038,6 +2109,7 @@ public class MeetingCopilotApp extends JFrame {
     // -- Multi-monitor screen capture ---------------------------------
 
     private void captureWithMonitorChoice() {
+        if (transparentMode) { appendAnalysis("System", "[Exit stealth first for capture]", YELLOW); return; }
         List<ScreenCapture.MonitorInfo> monitors = ScreenCapture.listMonitors();
         if (monitors.size() <= 1) {
             // Single monitor -- just capture
