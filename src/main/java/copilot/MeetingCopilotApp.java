@@ -68,6 +68,8 @@ public class MeetingCopilotApp extends JFrame {
     private JTextPane analysisPane;
     private JTextField questionField;
     private JCheckBox pinCheck;
+    private JPanel topPanel;
+    private JPanel bottomPanel;
     private javax.swing.Timer autoSaveTimer;
 
     private boolean recording = false;
@@ -123,9 +125,11 @@ public class MeetingCopilotApp extends JFrame {
         // Note: Stealth features (Dock hiding, focus prevention) are applied
         // only when user clicks the Stealth button, not at startup.
 
-        add(buildTopPanel(), BorderLayout.NORTH);
+        topPanel = buildTopPanel();
+        bottomPanel = buildBottomPanel();
+        add(topPanel, BorderLayout.NORTH);
         add(buildCenterPanel(), BorderLayout.CENTER);
-        add(buildBottomPanel(), BorderLayout.SOUTH);
+        add(bottomPanel, BorderLayout.SOUTH);
 
         populateDevices();
         updateDocLabel();
@@ -598,14 +602,10 @@ public class MeetingCopilotApp extends JFrame {
             // Force all parent panels to be opaque too so glass-through doesn't happen
             getContentPane().setBackground(new Color(15, 15, 25));
 
-            // STEALTH LOCKDOWN: Disable all dropdowns and buttons that create popup windows.
-            // Popups create new native windows that are visible on screen share.
-            // Set everything up BEFORE enabling stealth.
-            sourceCombo.setEnabled(false);
-            providerCombo.setEnabled(false);
-            sttCombo.setEnabled(false);
-            answerModeCombo.setEnabled(false);
-            captureModeCombo.setEnabled(false);
+            // STEALTH LOCKDOWN: Hide ALL controls. Only transcript + answer visible.
+            // This prevents ANY popup windows from being created.
+            topPanel.setVisible(false);
+            bottomPanel.setVisible(false);
 
             repaint();
         } else {
@@ -624,7 +624,9 @@ public class MeetingCopilotApp extends JFrame {
             // Restore glass content pane
             getContentPane().setBackground(new Color(0, 0, 0, 0));
 
-            // Re-enable all dropdowns
+            // Re-enable all controls
+            topPanel.setVisible(true);
+            bottomPanel.setVisible(true);
             sourceCombo.setEnabled(true);
             providerCombo.setEnabled(true);
             sttCombo.setEnabled(true);
