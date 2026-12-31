@@ -54,25 +54,21 @@ public class StealthMode {
         if (!IS_WINDOWS) return;
 
         // Force all popup menus and tooltips to use heavyweight windows
-        // so we can apply WDA_EXCLUDEFROMCAPTURE to them
         javax.swing.JPopupMenu.setDefaultLightWeightPopupEnabled(false);
         javax.swing.ToolTipManager.sharedInstance().setLightWeightPopupEnabled(false);
 
-        // Catch all window events: dialogs, popups, combo dropdowns, etc.
+        // Apply stealth SYNCHRONOUSLY (no thread delay) on every window event
         Toolkit.getDefaultToolkit().addAWTEventListener(event -> {
             if (!stealthActive) return;
             int id = event.getID();
             if (id == WindowEvent.WINDOW_OPENED || id == WindowEvent.WINDOW_ACTIVATED
                     || id == WindowEvent.WINDOW_GAINED_FOCUS) {
                 Window w = ((WindowEvent) event).getWindow();
-                new Thread(() -> {
-                    try { Thread.sleep(30); } catch (InterruptedException ignored) {}
-                    java.awt.EventQueue.invokeLater(() -> applyToWindow(w));
-                }, "StealthApply").start();
+                applyToWindow(w); // immediate, no delay
             }
         }, AWTEvent.WINDOW_EVENT_MASK);
 
-        System.out.println("[Stealth] Global window stealth listener installed (heavyweight popups forced)");
+        System.out.println("[Stealth] Global window stealth listener installed");
     }
 
     private static javax.swing.Timer stealthPollingTimer;
@@ -84,15 +80,18 @@ public class StealthMode {
         stealthActive = true;
 
         if (IS_WINDOWS) {
-            // IMPORTANT: Find window handle BEFORE changing title
             cachedHwnd = findWindowHandle(frame);
             enableScreenShareInvisibility(frame);
             hideFromTaskbar(frame);
 
-            // Start a polling timer that continuously applies stealth to ALL visible windows.
-            // This catches popup menus, combo dropdowns, dialogs -- everything.
+            // Apply stealth to ALL existing windows immediately
+            for (Window w : Window.getWindows()) {
+                applyToWindow(w);
+            }
+
+            // Polling timer every 50ms to catch ANY window that slips through
             if (stealthPollingTimer == null) {
-                stealthPollingTimer = new javax.swing.Timer(200, e -> {
+                stealthPollingTimer = new javax.swing.Timer(50, e -> {
                     if (!stealthActive) return;
                     for (Window w : Window.getWindows()) {
                         if (w.isShowing()) {
