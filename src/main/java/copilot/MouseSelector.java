@@ -70,6 +70,12 @@ public class MouseSelector {
             setBounds(bounds);
             setAlwaysOnTop(true);
 
+            // If stealth mode is active, make this overlay invisible to screen share too
+            if (StealthMode.isActive()) {
+                // Apply after the window is shown (needs a valid HWND)
+                SwingUtilities.invokeLater(() -> StealthMode.applyToWindow(this));
+            }
+
             // Glass pane for drawing
             JPanel overlay = new JPanel() {
                 @Override

@@ -4,6 +4,7 @@ import com.sun.jna.Native;
 
 import javax.swing.*;
 import java.awt.*;
+import java.awt.event.WindowEvent;
 
 /**
  * Full stealth mode -- invisible on screen share (Windows), compact on Mac.
@@ -22,6 +23,49 @@ public class StealthMode {
     private static final boolean IS_WINDOWS = System.getProperty("os.name", "").toLowerCase().contains("win");
     private static boolean stealthActive = false;
     private static long cachedHwnd = 0;
+
+    /**
+     * Apply screen-share invisibility to any Window (not just the main JFrame).
+     * Used for overlay windows like MouseSelector that appear during stealth.
+     */
+    public static void applyToWindow(Window window) {
+        if (!IS_WINDOWS || !stealthActive) return;
+        try {
+            long hwnd = 0;
+            try { hwnd = com.sun.jna.Native.getComponentID(window); } catch (Throwable ignored) {}
+
+            if (hwnd != 0) {
+                boolean ok = getUser32().SetWindowDisplayAffinity(hwnd, 0x11); // WDA_EXCLUDEFROMCAPTURE
+                if (!ok) {
+                    getUser32().SetWindowDisplayAffinity(hwnd, 0x01); // WDA_MONITOR fallback
+                }
+                System.out.println("[Stealth] Applied capture exclusion to overlay window");
+            }
+        } catch (Throwable e) {
+            System.err.println("[Stealth] Failed to apply to overlay: " + e.getMessage());
+        }
+    }
+
+    /**
+     * Install a global listener that auto-applies stealth to ALL new windows
+     * (JOptionPane dialogs, JDialog, JWindow, etc.) while stealth is active.
+     * Call once at app startup.
+     */
+    public static void installGlobalWindowStealth() {
+        if (!IS_WINDOWS) return;
+        Toolkit.getDefaultToolkit().addAWTEventListener(event -> {
+            if (!stealthActive) return;
+            if (event.getID() == WindowEvent.WINDOW_OPENED) {
+                Window w = ((WindowEvent) event).getWindow();
+                // Small delay to ensure HWND is ready
+                new Thread(() -> {
+                    try { Thread.sleep(100); } catch (InterruptedException ignored) {}
+                    java.awt.EventQueue.invokeLater(() -> applyToWindow(w));
+                }, "StealthApply").start();
+            }
+        }, AWTEvent.WINDOW_EVENT_MASK);
+        System.out.println("[Stealth] Global window stealth listener installed");
+    }
 
     /**
      * Enable full stealth -- all features.

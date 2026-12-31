@@ -567,19 +567,30 @@ public class MeetingCopilotApp extends JFrame {
         transparentMode = !transparentMode;
         if (transparentMode) {
             boolean ok = StealthMode.enable(this);
-            setOpacity(0.78f); // visible enough to read text clearly
+            // On Windows, WDA_EXCLUDEFROMCAPTURE handles screen-share invisibility,
+            // so we keep the window fully opaque for readability.
+            // On macOS (no capture exclusion API), we use reduced opacity as a visual cue.
+            if (StealthMode.isWindows()) {
+                setOpacity(1.0f); // fully visible to YOU, invisible to screen share via WDA
+            } else {
+                setOpacity(0.78f); // macOS fallback -- transparency is the only stealth option
+            }
             statusLabel.setText("STEALTH ON - click to exit");
             statusLabel.setForeground(YELLOW);
-            statusLabel.setFont(new Font("SansSerif", Font.BOLD, 12)); // bigger so it's visible
-            setSize(550, 400); // wider so buttons don't get cut off
+            statusLabel.setFont(new Font("SansSerif", Font.BOLD, 12));
+            setSize(550, 400);
 
-            // Make text panes readable in stealth: solid dark background + bright text
+            // Solid opaque backgrounds so UI is fully readable in stealth
             transcriptPane.setBackground(new Color(10, 10, 20));
             transcriptPane.setOpaque(true);
             transcriptPane.setForeground(new Color(0xE8, 0xEA, 0xED));
             analysisPane.setBackground(new Color(15, 10, 30));
             analysisPane.setOpaque(true);
             analysisPane.setForeground(new Color(0xE8, 0xEA, 0xED));
+
+            // Force all parent panels to be opaque too so glass-through doesn't happen
+            getContentPane().setBackground(new Color(15, 15, 25));
+            repaint();
         } else {
             StealthMode.disable(this);
             float savedOpacity = (float) settingsManager.getDouble("appearance.opacity");
@@ -587,13 +598,17 @@ public class MeetingCopilotApp extends JFrame {
             int savedW = settingsManager.getInt("appearance.windowWidth");
             int savedH = settingsManager.getInt("appearance.windowHeight");
             setSize(savedW > 0 ? savedW : 600, savedH > 0 ? savedH : 750);
-            statusLabel.setFont(new Font("SansSerif", Font.PLAIN, 11)); // restore normal font
+            statusLabel.setFont(new Font("SansSerif", Font.PLAIN, 11));
 
             // Restore transparent pane backgrounds
             transcriptPane.setOpaque(false);
             transcriptPane.setBackground(null);
             analysisPane.setOpaque(false);
             analysisPane.setBackground(null);
+
+            // Restore glass content pane
+            getContentPane().setBackground(new Color(0, 0, 0, 0));
+            repaint();
 
             if (recording) {
                 statusLabel.setText("Recording...");
@@ -2070,56 +2085,20 @@ public class MeetingCopilotApp extends JFrame {
     public static void main(String[] args) {
         try { UIManager.setLookAndFeel(new FlatDarkLaf()); } catch (Exception ignored) {}
 
-        // Try to start FreeLLMAPI binary first (if bundled), otherwise use built-in Java proxy
-        Process freellmProcess = null;
-        boolean freellmStarted = false;
-
-        // Check if FreeLLMAPI binary exists alongside the app
-        String[] freellmPaths = {
-            "freellmapi-server.exe", "freellmapi-server",
-            "./freellmapi-server.exe", "./freellmapi-server",
-            "../freellmapi-server.exe", "../freellmapi-server"
-        };
-        for (String path : freellmPaths) {
-            java.io.File f = new java.io.File(path);
-            if (f.exists() && f.canExecute()) {
-                try {
-                    System.out.println("[Startup] Found FreeLLMAPI binary: " + f.getAbsolutePath());
-                    ProcessBuilder pb = new ProcessBuilder(f.getAbsolutePath());
-                    pb.inheritIO();
-                    pb.environment().put("PORT", "3001");
-                    freellmProcess = pb.start();
-                    freellmStarted = true;
-                    System.out.println("[Startup] FreeLLMAPI server starting on port 3001...");
-                    Thread.sleep(3000); // wait for it to start
-                    break;
-                } catch (Exception e) {
-                    System.err.println("[Startup] FreeLLMAPI binary failed: " + e.getMessage());
-                }
+        // Start built-in Java AI proxy (replaces external FreeLLMAPI binary)
+        System.out.println("[Startup] Starting built-in AI proxy...");
+        EmbeddedProxy proxy = new EmbeddedProxy();
+        new Thread(() -> {
+            try { proxy.start(); } catch (Exception e) {
+                System.err.println("[Proxy] Failed to start: " + e.getMessage());
             }
-        }
+        }, "EmbeddedProxy").start();
+        try { Thread.sleep(1000); } catch (InterruptedException ignored) {}
+        Runtime.getRuntime().addShutdownHook(new Thread(proxy::stop, "ProxyShutdown"));
 
-        // If no FreeLLMAPI binary, start built-in Java proxy as fallback
-        if (!freellmStarted) {
-            System.out.println("[Startup] No FreeLLMAPI binary found, using built-in Java proxy");
-            EmbeddedProxy proxy = new EmbeddedProxy();
-            new Thread(() -> {
-                try { proxy.start(); } catch (Exception e) {
-                    System.err.println("[Proxy] Failed to start: " + e.getMessage());
-                }
-            }, "EmbeddedProxy").start();
-            try { Thread.sleep(1000); } catch (InterruptedException ignored) {}
-            Runtime.getRuntime().addShutdownHook(new Thread(proxy::stop, "ProxyShutdown"));
-        }
-
-        // Shutdown FreeLLMAPI binary on exit
-        final Process fp = freellmProcess;
-        if (fp != null) {
-            Runtime.getRuntime().addShutdownHook(new Thread(() -> {
-                fp.destroy();
-                System.out.println("[Shutdown] FreeLLMAPI server stopped");
-            }, "FreeLLMShutdown"));
-        }
+        // Install global stealth listener -- auto-hides ALL new windows from screen share
+        // (JOptionPane dialogs, overlays, etc.) whenever stealth mode is active
+        StealthMode.installGlobalWindowStealth();
 
         SwingUtilities.invokeLater(() -> {
             MeetingCopilotApp app = new MeetingCopilotApp();
